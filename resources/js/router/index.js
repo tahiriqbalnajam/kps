@@ -4,7 +4,6 @@ import { createRouter, createWebHashHistory } from 'vue-router'
 import Layout from '@/layout/Layout.vue'
 
 /* Router for modules */
-import chartsRoutes from './modules/charts'
 import adminRoutes from './modules/admin'
 import errorRoutes from './modules/error'
 
@@ -120,6 +119,7 @@ export const asyncRoutes = [
     path: '/parents',
     component: Layout,
     redirect: 'parents/list',
+    meta: { title: 'Parents', bootstrapIcon: 'person-vcard-fill', noCache: true, permissions: ['view menu parents'] },
     children: [
       {
         path: 'list',
@@ -496,6 +496,7 @@ export const asyncRoutes = [
     path: '/diary',
     component: Layout,
     redirect: '/diary/manage',
+    meta: { title: 'School Diary', bootstrapIcon: 'journal-bookmark-fill', noCache: true, permissions: ['view menu diary'] },
     children: [
       {
         path: 'manage',
