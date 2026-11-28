@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\SchoolSubscription;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Session;
@@ -41,6 +44,66 @@ class SuperAdminController extends Controller
         return redirect()->route('super');
     }
 
+    /**
+     * Save plan / dates / grace period for one school.
+     */
+    public function updateSubscription(Request $request, $id)
+    {
+        if (!$this->checkAuth()) {
+            return redirect()->route('super');
+        }
+
+        $data = $request->validate([
+            'plan'                   => 'nullable|string|max:50',
+            'subscription_starts_at' => 'nullable|date',
+            'subscription_ends_at'   => 'nullable|date|after_or_equal:subscription_starts_at',
+            'grace_days'             => 'required|integer|min:0|max:365',
+            'subscription_notes'     => 'nullable|string|max:255',
+        ]);
+
+        $db = DB::table('databases')->find($id);
+        if (!$db) {
+            return redirect()->route('super');
+        }
+
+        DB::table('databases')->where('id', $id)->update($data + ['updated_at' => now()]);
+        Cache::forget("db_details_{$db->subdomain}");
+
+        return redirect()->route('super')->with('status', "Subscription updated for {$db->subdomain}.");
+    }
+
+    /**
+     * Quick renew: add N months to the current end date, or to today if already expired / not set.
+     */
+    public function extendSubscription(Request $request, $id)
+    {
+        if (!$this->checkAuth()) {
+            return redirect()->route('super');
+        }
+
+        $months = (int) $request->validate(['months' => 'required|integer|min:1|max:60'])['months'];
+
+        $db = DB::table('databases')->find($id);
+        if (!$db) {
+            return redirect()->route('super');
+        }
+
+        $today = Carbon::today();
+        $currentEnd = $db->subscription_ends_at ? Carbon::parse($db->subscription_ends_at) : null;
+        $base = ($currentEnd && $currentEnd->gte($today)) ? $currentEnd : $today;
+        $newEnd = $base->copy()->addMonthsNoOverflow($months);
+
+        DB::table('databases')->where('id', $id)->update([
+            'subscription_starts_at' => $db->subscription_starts_at ?? $today->toDateString(),
+            'subscription_ends_at'   => $newEnd->toDateString(),
+            'updated_at'             => now(),
+        ]);
+        Cache::forget("db_details_{$db->subdomain}");
+
+        return redirect()->route('super')
+            ->with('status', "{$db->subdomain} extended to {$newEnd->format('d M Y')}.");
+    }
+
     public function login(Request $request)
     {
         $request->validate(['password' => 'required|string']);
@@ -65,64 +128,120 @@ class SuperAdminController extends Controller
             return redirect()->route('super');
         }
 
-        $request->validate(['query' => 'required|string']);
+        // The form sends the SQL base64-encoded (query_b64) so server firewalls (ModSecurity etc.)
+        // don't block a POST body full of SQL. Plain `query` still works as a fallback.
+        $sql = $request->filled('query_b64')
+            ? (string) base64_decode($request->input('query_b64'), true)
+            : (string) $request->input('query', '');
 
-        $sql = $request->input('query');
+        $dryRun = $request->boolean('dry_run');
+        $view = fn (array $extra) => view('super.index', $extra + [
+            'databases' => DB::table('databases')->orderBy('subdomain')->get(),
+            'query'     => $sql,
+            'dryRun'    => $dryRun,
+            'tab'       => 'sql',
+        ]);
+
+        if (trim($sql) === '') {
+            return $view(['sqlError' => 'Please enter a SQL query.']);
+        }
+
         $statements = $this->parseStatements($sql);
-        $databases = DB::table('databases')->get();
+        if (empty($statements)) {
+            return $view(['sqlError' => 'No SQL statement found. Each statement must start with a SQL keyword (ALTER, UPDATE, SELECT, ...) and end with a semicolon.']);
+        }
+
+        @set_time_limit(0);
+
         $results = [];
+        foreach (DB::table('databases')->orderBy('subdomain')->get() as $db) {
+            $results[] = $this->runOnDatabase($db, $statements, $dryRun);
+        }
 
-        $dryRun = $request->has('dry_run');
+        return $view(['results' => $results, 'statementCount' => count($statements)]);
+    }
 
-        foreach ($databases as $db) {
-            $entry = [
-                'domain'      => $db->subdomain,
-                'db'        => $db->db,
-                'status'    => 'success',
-                'message'   => '',
-            ];
+    /**
+     * Run (or, on dry run, validate) the statements on one school database.
+     * Never throws: every failure is reported in the returned entry.
+     */
+    private function runOnDatabase(object $db, array $statements, bool $dryRun): array
+    {
+        $entry = [
+            'domain'  => $db->subdomain,
+            'db'      => $db->db,
+            'status'  => $dryRun ? 'dry_run' : 'success',
+            'message' => '',
+            'details' => [],
+        ];
 
-            if ($dryRun) {
-                $entry['status'] = 'dry_run';
-                $entry['message'] = count($statements) . ' statement(s) would execute.';
-            } else {
-                try {
-                    Config::set('database.connections._super_run', [
-                        'driver'    => 'mysql',
-                        'host'      => 'mysql.idlschool.pk',
-                        'port'      => env('DB_PORT', '3306'),
-                        'database'  => $db->db,
-                        'username'  => $db->username,
-                        'password'  => $db->password,
-                        'charset'   => 'utf8mb4',
-                        'collation' => 'utf8mb4_unicode_ci',
-                        'prefix'    => '',
-                    ]);
+        Config::set('database.connections._super_run', [
+            'driver'    => 'mysql',
+            'host'      => config('tenancy.db_host'),
+            'port'      => config('tenancy.db_port'),
+            'database'  => $db->db,
+            'username'  => $db->username,
+            'password'  => $db->password,
+            'charset'   => 'utf8mb4',
+            'collation' => 'utf8mb4_unicode_ci',
+            'prefix'    => '',
+            // Fail fast on an unreachable database instead of hanging until the gateway times out (504).
+            'options'   => [\PDO::ATTR_TIMEOUT => 5],
+        ]);
+        DB::purge('_super_run');
 
-                    $conn = DB::connection('_super_run');
-                    foreach ($statements as $stmt) {
-                        $conn->statement($stmt);
+        $current = 0;
+        try {
+            $conn = DB::connection('_super_run');
+            $conn->getPdo();
+
+            foreach ($statements as $i => $stmt) {
+                $current = $i + 1;
+                $verb = strtoupper(strtok(ltrim($stmt), " \t\r\n("));
+
+                if ($dryRun) {
+                    // EXPLAIN checks syntax, tables and columns of DML without running it. DDL can't be checked safely.
+                    if (in_array($verb, ['SELECT', 'UPDATE', 'DELETE', 'INSERT', 'REPLACE', 'WITH'])) {
+                        $conn->select('EXPLAIN '.rtrim(trim($stmt), ';'));
+                        $entry['details'][] = "#{$current} {$verb}: OK (checked with EXPLAIN, not executed)";
+                    } else {
+                        $entry['details'][] = "#{$current} {$verb}: can't be checked without running it";
                     }
-                    DB::purge('_super_run');
-                    $entry['message'] = count($statements) . ' statement(s) executed successfully.';
-                } catch (\Throwable $e) {
-                    DB::purge('_super_run');
-                    $entry['status'] = 'error';
-                    $entry['message'] = $e->getMessage();
+                    continue;
+                }
+
+                if (in_array($verb, ['SELECT', 'SHOW', 'DESCRIBE', 'DESC', 'EXPLAIN', 'WITH'])) {
+                    $rows = $conn->select($stmt);
+                    $preview = array_slice(array_map(fn ($r) => (array) $r, $rows), 0, 5);
+                    $entry['details'][] = "#{$current} {$verb}: ".count($rows).' row(s)'
+                        .($preview ? ' '.json_encode($preview, JSON_UNESCAPED_UNICODE) : '');
+                } else {
+                    $affected = $conn->affectingStatement($stmt);
+                    $entry['details'][] = "#{$current} {$verb}: OK, {$affected} row(s) affected";
                 }
             }
 
-            $results[] = $entry;
+            $entry['message'] = $dryRun
+                ? 'Connected. '.count($statements).' statement(s) would run.'
+                : count($statements).' statement(s) executed successfully.';
+        } catch (\Throwable $e) {
+            $entry['status'] = 'error';
+            $error = $e instanceof \Illuminate\Database\QueryException
+                ? ($e->getPrevious()?->getMessage() ?? $e->getMessage())
+                : $e->getMessage();
+
+            $entry['message'] = $current === 0
+                ? 'Could not connect: '.$error
+                : "Statement #{$current} failed: ".$error
+                    .($dryRun || $current === 1 ? '' : ' (statements before it were already executed)');
+            if ($current > 0) {
+                $entry['details'][] = "#{$current}: ".mb_strimwidth(trim($statements[$current - 1]), 0, 300, '...');
+            }
+        } finally {
+            DB::purge('_super_run');
         }
 
-        $databaseList = DB::table('databases')->orderBy('subdomain')->get();
-
-        return view('super.index', [
-            'databases' => $databaseList,
-            'results'   => $results,
-            'query'     => $sql,
-            'dryRun'    => $dryRun,
-        ]);
+        return $entry;
     }
 
     private function parseStatements(string $sql): array

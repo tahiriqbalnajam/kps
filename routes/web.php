@@ -23,3 +23,5 @@ Route::post('/super/login', 'SuperAdminController@login')->name('super.login');
 Route::get('/super/logout', 'SuperAdminController@logout')->name('super.logout');
 Route::post('/super/run', 'SuperAdminController@runQuery')->name('super.run');
 Route::get('/super/toggle/{id}', 'SuperAdminController@toggleActive')->name('super.toggle');
+Route::post('/super/subscription/{id}', 'SuperAdminController@updateSubscription')->name('super.subscription');
+Route::post('/super/subscription/{id}/extend', 'SuperAdminController@extendSubscription')->name('super.subscription.extend');

@@ -45,6 +45,29 @@
         .btn-deactivate:hover { background: #991b1b; }
         .badge-active { background: #064e3b; color: #6ee7b7; }
         .badge-inactive { background: #451a03; color: #fdba74; }
+        .badge-unlimited { background: #1e3a5f; color: #93c5fd; }
+        .badge-grace { background: #451a03; color: #fdba74; }
+        .badge-expired { background: #7f1d1d; color: #fca5a5; }
+        .muted { color: #64748b; font-size: 0.75rem; }
+        .flash { background: #064e3b; color: #6ee7b7; padding: 0.75rem 1rem; border-radius: 8px; margin-bottom: 1.5rem; font-size: 0.85rem; }
+        .flash-error { background: #7f1d1d; color: #fca5a5; }
+        .actions { display: flex; gap: 0.35rem; flex-wrap: wrap; align-items: center; }
+        .actions form { display: inline; }
+        .btn-small { background: #334155; color: #e2e8f0; }
+        .btn-small:hover { background: #475569; }
+        .sub-edit td { background: #0f172a; }
+        .sub-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.75rem; align-items: end; padding: 0.5rem 0; }
+        .sub-form label { display: block; font-size: 0.7rem; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.25rem; }
+        .sub-form input { width: 100%; padding: 0.45rem 0.6rem; border-radius: 6px; border: 1px solid #334155; background: #1e293b; color: #e2e8f0; font-size: 0.85rem; color-scheme: dark; }
+        .filters { display: flex; gap: 0.5rem; margin-bottom: 1rem; flex-wrap: wrap; }
+        .filters a { color: #94a3b8; font-size: 0.8rem; text-decoration: none; padding: 0.3rem 0.8rem; border: 1px solid #334155; border-radius: 999px; }
+        .filters a.on { background: #38bdf8; color: #0f172a; border-color: #38bdf8; }
+        .tabs { display: flex; gap: 0.25rem; border-bottom: 1px solid #334155; margin-bottom: 1.5rem; }
+        .tab { background: none; border: none; border-bottom: 2px solid transparent; color: #94a3b8; padding: 0.7rem 1.2rem; font-size: 0.95rem; font-weight: 600; cursor: pointer; margin-bottom: -1px; }
+        .tab:hover { color: #e2e8f0; }
+        .tab.on { color: #38bdf8; border-bottom-color: #38bdf8; }
+        .details { margin-top: 0.35rem; padding-left: 1rem; color: #94a3b8; font-family: 'SF Mono', 'Fira Code', monospace; font-size: 0.75rem; }
+        .details li { margin-bottom: 0.15rem; word-break: break-all; }
     </style>
 </head>
 <body>
@@ -52,41 +75,122 @@
         <div class="header-row">
             <div>
                 <h1>Super Admin</h1>
-                <p class="subtitle">Run queries across all tenant databases</p>
+                <p class="subtitle">School subscriptions and SQL across all school databases</p>
             </div>
             <a href="{{ route('super.logout') }}" class="logout" onclick="return confirm('Leave super admin?')">Logout</a>
         </div>
 
+        @if (session('status'))
+            <div class="flash">{{ session('status') }}</div>
+        @endif
+        @if ($errors->any())
+            <div class="flash flash-error">{{ $errors->first() }}</div>
+        @endif
+
+        @php
+            $activeTab = $tab ?? (request('tab') === 'sql' ? 'sql' : 'subscriptions');
+        @endphp
+        <div class="tabs">
+            <button type="button" class="tab {{ $activeTab === 'subscriptions' ? 'on' : '' }}" data-tab="subscriptions">Subscriptions</button>
+            <button type="button" class="tab {{ $activeTab === 'sql' ? 'on' : '' }}" data-tab="sql">SQL Query</button>
+        </div>
+
+        <section id="tab-subscriptions" @if($activeTab !== 'subscriptions') hidden @endif>
+        @php
+            $subs = $databases->mapWithKeys(fn ($d) => [$d->id => \App\Support\SchoolSubscription::fromRow($d)]);
+            $counts = $subs->countBy(fn ($s) => $s->status());
+            $filter = request('status');
+            $soon = $subs->filter(fn ($s) => $s->status() === 'active' && $s->daysLeft() <= 30)->count();
+        @endphp
+
         <div class="card">
-            <h2>Databases ({{ $databases->count() }})</h2>
+            <h2>Schools &amp; subscriptions ({{ $databases->count() }})</h2>
+            <div class="filters">
+                <a href="{{ route('super') }}" class="{{ !$filter ? 'on' : '' }}">All</a>
+                <a href="{{ route('super', ['status' => 'active']) }}" class="{{ $filter === 'active' ? 'on' : '' }}">Active ({{ $counts['active'] ?? 0 }})</a>
+                <a href="{{ route('super', ['status' => 'soon']) }}" class="{{ $filter === 'soon' ? 'on' : '' }}">Expiring in 30 days ({{ $soon }})</a>
+                <a href="{{ route('super', ['status' => 'grace']) }}" class="{{ $filter === 'grace' ? 'on' : '' }}">Grace ({{ $counts['grace'] ?? 0 }})</a>
+                <a href="{{ route('super', ['status' => 'expired']) }}" class="{{ $filter === 'expired' ? 'on' : '' }}">Expired ({{ $counts['expired'] ?? 0 }})</a>
+                <a href="{{ route('super', ['status' => 'unlimited']) }}" class="{{ $filter === 'unlimited' ? 'on' : '' }}">No expiry ({{ $counts['unlimited'] ?? 0 }})</a>
+            </div>
             <table>
                 <thead>
                     <tr>
                         <th>#</th>
-                        <th>User</th>
+                        <th>School</th>
                         <th>Database</th>
-                        <th>Status</th>
-                        <th>Action</th>
+                        <th>Plan</th>
+                        <th>Expires</th>
+                        <th>Subscription</th>
+                        <th>Active flag</th>
+                        <th>Actions</th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach ($databases as $db)
+                        @php
+                            $sub = $subs[$db->id];
+                            $st = $sub->status();
+                            $days = $sub->daysLeft();
+                            $skip = $filter === 'soon' ? !($st === 'active' && $days <= 30) : ($filter && $filter !== $st);
+                        @endphp
+                        @continue($skip)
                         <tr>
                             <td>{{ $loop->iteration }}</td>
                             <td>{{ $db->subdomain }}</td>
                             <td style="font-family: monospace; font-size: 0.8rem;">{{ $db->db }}</td>
+                            <td>{{ $db->plan ?? '—' }}</td>
                             <td>
-                                @if ($db->is_active)
-                                    <span class="badge badge-active">Active</span>
+                                @if ($sub->endsAt)
+                                    {{ $sub->endsAt->format('d M Y') }}
+                                    <div class="muted">
+                                        @if ($days >= 0) {{ $days }} day{{ $days === 1 ? '' : 's' }} left
+                                        @else {{ abs($days) }} day{{ $days === -1 ? '' : 's' }} ago @endif
+                                    </div>
                                 @else
-                                    <span class="badge badge-inactive">Inactive</span>
+                                    <span class="muted">—</span>
                                 @endif
                             </td>
                             <td>
+                                @switch($st)
+                                    @case('active') <span class="badge badge-active">Active</span> @break
+                                    @case('grace') <span class="badge badge-grace">Grace until {{ $sub->lockDate()->format('d M') }}</span> @break
+                                    @case('expired') <span class="badge badge-expired">Expired (blocked)</span> @break
+                                    @default <span class="badge badge-unlimited">No expiry</span>
+                                @endswitch
+                            </td>
+                            <td>
                                 <a href="{{ route('super.toggle', $db->id) }}"
-                                   class="toggle-btn {{ $db->is_active ? 'btn-deactivate' : 'btn-activate' }}">
-                                    {{ $db->is_active ? 'Deactivate' : 'Activate' }}
+                                   class="toggle-btn {{ $db->is_active ? 'btn-deactivate' : 'btn-activate' }}"
+                                   title="Toggles the is_active flag">
+                                    {{ $db->is_active ? 'Active' : 'Inactive' }}
                                 </a>
+                            </td>
+                            <td>
+                                <div class="actions">
+                                    @foreach ([1 => '+1 mo', 12 => '+1 yr'] as $m => $label)
+                                        <form method="POST" action="{{ route('super.subscription.extend', $db->id) }}">
+                                            @csrf
+                                            <input type="hidden" name="months" value="{{ $m }}">
+                                            <button type="submit" class="toggle-btn btn-activate">{{ $label }}</button>
+                                        </form>
+                                    @endforeach
+                                    <button type="button" class="toggle-btn btn-small"
+                                            onclick="var r = document.getElementById('sub-edit-{{ $db->id }}'); r.hidden = !r.hidden;">Edit</button>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr class="sub-edit" id="sub-edit-{{ $db->id }}" hidden>
+                            <td colspan="8">
+                                <form method="POST" action="{{ route('super.subscription', $db->id) }}" class="sub-form">
+                                    @csrf
+                                    <div><label>Plan</label><input type="text" name="plan" maxlength="50" value="{{ $db->plan ?? '' }}" placeholder="e.g. Basic, Yearly"></div>
+                                    <div><label>Start date</label><input type="date" name="subscription_starts_at" value="{{ $db->subscription_starts_at ?? '' }}"></div>
+                                    <div><label>Expiry date (empty = no expiry)</label><input type="date" name="subscription_ends_at" value="{{ $db->subscription_ends_at ?? '' }}"></div>
+                                    <div><label>Grace days</label><input type="number" name="grace_days" min="0" max="365" value="{{ $db->grace_days ?? 7 }}"></div>
+                                    <div style="grid-column: span 2;"><label>Notes</label><input type="text" name="subscription_notes" maxlength="255" value="{{ $db->subscription_notes ?? '' }}" placeholder="e.g. Paid by bank transfer, invoice #123"></div>
+                                    <div><button type="submit" class="btn btn-execute" style="background:#0284c7;">Save</button></div>
+                                </form>
                             </td>
                         </tr>
                     @endforeach
@@ -94,18 +198,27 @@
             </table>
         </div>
 
+        </section>
+
+        <section id="tab-sql" @if($activeTab !== 'sql') hidden @endif>
         <div class="card">
-            <h2>SQL Query</h2>
-            <form method="POST" action="{{ route('super.run') }}">
+            <h2>SQL Query (runs on every school database)</h2>
+            @if (!empty($sqlError))
+                <div class="flash flash-error">{{ $sqlError }}</div>
+            @endif
+            <form method="POST" action="{{ route('super.run') }}" id="sql-form">
                 @csrf
-                <textarea name="query" placeholder="e.g. ALTER TABLE students ADD COLUMN new_field VARCHAR(191) NULL;" required>{{ $query ?? '' }}</textarea>
+                <input type="hidden" name="query_b64" id="query_b64">
+                <input type="hidden" name="dry_run" id="dry_run" value="0">
+                <textarea id="sql-query" placeholder="e.g. ALTER TABLE students ADD COLUMN new_field VARCHAR(191) NULL;" required>{{ $query ?? '' }}</textarea>
                 <div class="btn-row">
-                    <button type="submit" name="dry_run" value="1" class="btn btn-dryrun">Dry Run (no execution)</button>
-                    <button type="submit" class="btn btn-execute" onclick="return confirm('This will execute the query on ALL tenant databases. Continue?')">Execute on All Databases</button>
+                    <button type="submit" data-dry="1" class="btn btn-dryrun">Dry Run (check only)</button>
+                    <button type="submit" data-dry="0" class="btn btn-execute">Execute on All Databases</button>
                 </div>
             </form>
             <div class="warning">
-                <strong>Warning:</strong> Queries execute directly against each tenant database. Test in staging first.
+                <strong>Dry run</strong> connects to every school database and checks SELECT/UPDATE/DELETE/INSERT statements with EXPLAIN without changing anything. ALTER/CREATE/DROP can only be checked by running them.
+                <strong>Execute</strong> runs the statements in order on each database and stops at the first error for that database.
             </div>
         </div>
 
@@ -116,15 +229,15 @@
 
                     @php
                         $success = collect($results)->where('status', 'success')->count();
-                        $errors  = collect($results)->where('status', 'error')->count();
+                        $failed  = collect($results)->where('status', 'error')->count();
                         $dry     = collect($results)->where('status', 'dry_run')->count();
                     @endphp
-                    <p class="counts">{{ count($results) }} databases — {{ $success }} success, {{ $errors }} errors @if($dry > 0), {{ $dry }} dry run @endif</p>
+                    <p class="counts">{{ count($results) }} databases — {{ $success }} success, {{ $failed }} errors @if($dry > 0), {{ $dry }} dry run @endif</p>
 
                     <table>
                         <thead>
                             <tr>
-                                <th>User</th>
+                                <th>School</th>
                                 <th>Database</th>
                                 <th>Status</th>
                                 <th>Message</th>
@@ -133,7 +246,7 @@
                         <tbody>
                             @foreach ($results as $r)
                                 <tr>
-                                    <td>{{ $r['user'] }}</td>
+                                    <td>{{ $r['domain'] }}</td>
                                     <td style="font-family: monospace; font-size: 0.8rem;">{{ $r['db'] }}</td>
                                     <td>
                                         @if ($r['status'] === 'success')
@@ -144,7 +257,14 @@
                                             <span class="badge badge-error">Error</span>
                                         @endif
                                     </td>
-                                    <td style="max-width: 300px; word-break: break-all; font-size: 0.8rem;">{{ $r['message'] }}</td>
+                                    <td style="max-width: 520px; word-break: break-word; font-size: 0.8rem;">
+                                        <span style="{{ $r['status'] === 'error' ? 'color:#fca5a5;' : '' }}">{{ $r['message'] }}</span>
+                                        @if (!empty($r['details']))
+                                            <ul class="details">
+                                                @foreach ($r['details'] as $d)<li>{{ $d }}</li>@endforeach
+                                            </ul>
+                                        @endif
+                                    </td>
                                 </tr>
                             @endforeach
                         </tbody>
@@ -152,6 +272,40 @@
                 </div>
             </div>
         @endif
+        </section>
     </div>
+
+    <script>
+        (function () {
+            var tabs = document.querySelectorAll('.tab');
+            function show(name) {
+                tabs.forEach(function (t) { t.classList.toggle('on', t.dataset.tab === name); });
+                document.getElementById('tab-subscriptions').hidden = name !== 'subscriptions';
+                document.getElementById('tab-sql').hidden = name !== 'sql';
+                history.replaceState(null, '', '#' + name);
+            }
+            tabs.forEach(function (t) { t.addEventListener('click', function () { show(t.dataset.tab); }); });
+            @if (!isset($tab))
+                if (location.hash === '#sql' || location.hash === '#subscriptions') show(location.hash.slice(1));
+            @endif
+
+            var form = document.getElementById('sql-form');
+            var clicked = null;
+            form.querySelectorAll('button[type=submit]').forEach(function (b) {
+                b.addEventListener('click', function () { clicked = b; });
+            });
+            form.addEventListener('submit', function (e) {
+                var dry = clicked && clicked.dataset.dry === '1';
+                if (!dry && !confirm('This will execute the query on ALL school databases. Continue?')) {
+                    e.preventDefault();
+                    return;
+                }
+                var sql = document.getElementById('sql-query').value;
+                // UTF-8 safe base64 so firewalls don't block SQL in the request body.
+                document.getElementById('query_b64').value = btoa(unescape(encodeURIComponent(sql)));
+                document.getElementById('dry_run').value = dry ? '1' : '0';
+            });
+        })();
+    </script>
 </body>
 </html>

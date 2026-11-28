@@ -11,6 +11,12 @@
     {{ vite_assets() }}
 </head>
 <body>
+@if(!empty($subscriptionWarning))
+<div id="subscription-warning" style="position:fixed;top:0;left:0;right:0;z-index:3000;background:#fef3c7;color:#92400e;border-bottom:1px solid #fcd34d;padding:8px 44px 8px 16px;font:14px/1.4 system-ui,-apple-system,sans-serif;text-align:center;">
+    {{ $subscriptionWarning }}
+    <button type="button" onclick="this.parentNode.remove()" aria-label="Dismiss" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:0;color:#92400e;font-size:18px;cursor:pointer;">&times;</button>
+</div>
+@endif
 <div id="app">
 </div>
 

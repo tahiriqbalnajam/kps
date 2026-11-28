@@ -21,4 +21,12 @@ return [
         explode(',', env('TENANCY_EXCLUDED_HOSTS', 'papermaker.idlbridge.com'))
     ))),
 
+    /*
+    | MySQL host holding the school databases. Used by the /super SQL tool.
+    | Defaults to DB_HOST, the same host SubdomainDatabaseSwitcher uses.
+    */
+    'db_host' => env('TENANT_DB_HOST', env('DB_HOST', '127.0.0.1')),
+
+    'db_port' => env('TENANT_DB_PORT', env('DB_PORT', '3306')),
+
 ];

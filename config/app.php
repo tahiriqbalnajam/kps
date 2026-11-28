@@ -19,6 +19,9 @@ return [
 
     'super_password' => env('SUPER_PASSWORD', 'admin123'),
 
+    // Shown on the "subscription expired" page, API 402 response and renewal banner.
+    'support_phone' => env('SUPPORT_PHONE', '0345 7050405'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Environment
