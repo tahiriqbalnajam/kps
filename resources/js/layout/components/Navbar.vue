@@ -1,76 +1,93 @@
 <template>
-  <div class="navbar rowBC reset-el-dropdown">
-    <div class="rowSC">
-      <hamburger
-        v-if="settings.showHamburger"
-        :is-active="opened"
-        class="hamburger-container"
-        @toggleClick="toggleSideBar"
-      />
+  <div class="navbar">
+    <div class="navbar-left">
+      <span v-if="settings.showHamburger" class="nav-btn" :title="opened ? 'Collapse menu' : 'Expand menu'" @click="toggleSideBar">
+        <el-icon><Fold v-if="opened" /><Expand v-else /></el-icon>
+      </span>
       <breadcrumb class="breadcrumb-container" />
     </div>
 
     <!--nav title-->
     <div v-if="settings.showNavbarTitle" class="heardCenterTitle">{{ settings.showNavbarTitle }}</div>
 
-    <div v-if="settings.ShowDropDown" class="right-menu rowSC">
+    <div v-if="settings.ShowDropDown" class="right-menu">
 
       <!-- ── Session Selector ── -->
       <div class="session-selector">
         <el-select
           :model-value="useSessionStore.currentSessionId"
-          placeholder="Select Session"
-          size="small"
-          style="width: 170px;"
-          @change="handleSessionChange"
+          placeholder="Select session"
+          class="session-sel"
+          :class="{ past: currentSession && !currentSession.is_active }"
+          popper-class="session-pop"
+          style="width: 200px"
           :loading="!useSessionStore.loaded"
+          @change="handleSessionChange"
         >
           <template #prefix>
-            <el-icon style="color:#fff;"><Calendar /></el-icon>
+            <el-icon class="session-ico"><Calendar /></el-icon>
           </template>
-          <el-option
-            v-for="s in useSessionStore.sessions"
-            :key="s.id"
-            :value="s.id"
-            :label="s.name"
-          >
-            <span>{{ s.name }}</span>
-            <el-tag
-              v-if="s.is_active"
-              type="success"
-              size="small"
-              style="margin-left:6px;"
-            >Active</el-tag>
-          </el-option>
+          <template #label="{ label }">
+            <span class="session-label">
+              <span class="session-name">{{ label }}</span>
+              <span v-if="currentSession" class="session-state" :class="currentSession.is_active ? 'on' : 'off'">
+                <i></i>{{ currentSession.is_active ? 'Active' : 'Past' }}
+              </span>
+            </span>
+          </template>
+          <el-option-group label="Academic sessions">
+            <el-option
+              v-for="s in useSessionStore.sessions"
+              :key="s.id"
+              :value="s.id"
+              :label="s.name"
+            >
+              <div class="session-opt">
+                <div>
+                  <div class="session-opt-name">{{ s.name }}</div>
+                  <div v-if="s.start_date" class="session-opt-dates">{{ formatDate(s.start_date) }} – {{ formatDate(s.end_date) }}</div>
+                </div>
+                <el-tag v-if="s.is_active" type="success" size="small" effect="light" round>Active</el-tag>
+                <el-tag v-else type="info" size="small" effect="plain" round>Closed</el-tag>
+              </div>
+            </el-option>
+          </el-option-group>
         </el-select>
       </div>
       <!-- ── end Session Selector ── -->
 
-      <ScreenFull />
+      <ScreenFull class="nav-btn" />
 
-      <el-badge
-        :value="pendingComplaints"
-        :hidden="pendingComplaints === 0"
-        :max="99"
-        class="notification-badge"
-      >
-        <el-icon class="notification-icon" @click="goToComplaints"><Bell /></el-icon>
-      </el-badge>
+      <el-tooltip :content="pendingComplaints ? pendingComplaints + ' pending complaints' : 'No pending complaints'" placement="bottom">
+        <el-badge
+          :value="pendingComplaints"
+          :hidden="pendingComplaints === 0"
+          :max="99"
+          :offset="[-6, 6]"
+          class="notification-badge"
+        >
+          <span class="nav-btn" @click="goToComplaints"><el-icon><Bell /></el-icon></span>
+        </el-badge>
+      </el-tooltip>
 
-      <el-dropdown trigger="click" size="medium">
-        <div class="avatar-wrapper">
-          <img
-            src="https://laravel-vue-admin.trumanwl.com/images/avatar.gif"
-            class="user-avatar"
-          />
-          <CaretBottom style="width: 1em; height: 1em; margin-left: 4px" />
+      <el-dropdown trigger="click">
+        <div class="user-box">
+          <el-avatar :size="34" :src="useUserStore.avatar || undefined" class="user-avatar">{{ initials }}</el-avatar>
+          <div class="user-text">
+            <div class="user-name">{{ useUserStore.name || 'User' }}</div>
+            <div class="user-role">{{ roleLabel }}</div>
+          </div>
+          <el-icon class="user-caret"><ArrowDown /></el-icon>
         </div>
         <template #dropdown>
           <el-dropdown-menu>
-            <router-link to="/">
-              <el-dropdown-item>Home</el-dropdown-item>
+            <router-link to="/profile/edit">
+              <el-dropdown-item :icon="User">My profile</el-dropdown-item>
             </router-link>
-            <el-dropdown-item divided @click="loginOut">Logout</el-dropdown-item>
+            <router-link to="/">
+              <el-dropdown-item :icon="HomeFilled">Dashboard</el-dropdown-item>
+            </router-link>
+            <el-dropdown-item divided :icon="SwitchButton" @click="loginOut">Log out</el-dropdown-item>
           </el-dropdown-menu>
         </template>
       </el-dropdown>
@@ -81,9 +98,8 @@
 <script setup>
 import ScreenFull from '@/components/ScreenFull/index.vue'
 import ComplaintResource from '@/api/complaint'
-import { Bell, CaretBottom, Calendar } from '@element-plus/icons-vue'
+import { Bell, Calendar, Fold, Expand, ArrowDown, User, HomeFilled, SwitchButton } from '@element-plus/icons-vue'
 import Breadcrumb from './Breadcrumb'
-import Hamburger from './Hamburger'
 import { appStore } from '@/store/app'
 import { userStore } from '@/store/user'
 import { sessionStore } from '@/store/session'
@@ -98,6 +114,18 @@ const settings = computed(() => useAppStore.settings)
 const opened   = computed(() => useAppStore.sidebar.opened)
 
 const toggleSideBar = () => useAppStore.toggleSideBar()
+
+const currentSession = computed(() => useSessionStore.currentSession)
+const initials = computed(() => (useUserStore.name || 'U').split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase())
+const roleLabel = computed(() => {
+  const r = Object.values(useUserStore.roles || {})[0] || ''
+  return r ? r.charAt(0).toUpperCase() + r.slice(1) : ''
+})
+const formatDate = (d) => {
+  if (!d) return ''
+  const dt = new Date(d)
+  return isNaN(dt) ? d : dt.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })
+}
 
 // ── Complaint notification badge ──
 const complaintResource = new ComplaintResource()
@@ -144,69 +172,162 @@ const loginOut = async () => {
 <style lang="scss" scoped>
 .navbar {
   height: $navBarHeight;
-  overflow: hidden;
   position: relative;
-  background: #fff;
-  box-shadow: 0 1px 4px rgba(0, 21, 41, 0.08);
-  background: linear-gradient(to right, #4f46e5, #818cf8);
-}
-
-.session-selector {
-  margin-right: 12px;
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 20px 0 12px;
+  background: var(--el-bg-color);
+  border-bottom: 1px solid var(--el-border-color-lighter);
+}
 
-  // Make the select look good on the blue navbar
-  :deep(.el-select .el-input__wrapper) {
-    background: rgba(255, 255, 255, 0.18);
-    border: 1px solid rgba(255, 255, 255, 0.4);
-    box-shadow: none;
-    color: #fff;
+.navbar-left {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.nav-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  display: inline-grid;
+  place-items: center;
+  font-size: 18px;
+  color: var(--el-text-color-regular);
+  cursor: pointer;
+  transition: background .2s, color .2s;
+
+  &:hover {
+    background: var(--el-fill-color-light);
+    color: var(--el-color-primary);
   }
-  :deep(.el-select .el-input__inner) {
+}
+
+.right-menu {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+// ── Session picker: green pill when active, orange when viewing a past session
+.session-selector {
+  margin-right: 8px;
+
+  :deep(.session-sel .el-select__wrapper) {
+    border-radius: 999px;
+    padding: 4px 12px;
+    background: color-mix(in srgb, var(--c-green) 9%, var(--el-bg-color));
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--c-green) 35%, transparent) inset;
+    transition: box-shadow .2s, background .2s;
+
+    &:hover {
+      box-shadow: 0 0 0 1px var(--c-green) inset;
+    }
+  }
+
+  :deep(.session-sel.past .el-select__wrapper) {
+    background: color-mix(in srgb, var(--c-amber) 10%, var(--el-bg-color));
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--c-amber) 45%, transparent) inset;
+  }
+
+  .session-ico {
+    color: var(--c-green);
+    font-size: 16px;
+  }
+
+  .past .session-ico {
+    color: var(--c-amber);
+  }
+}
+
+.session-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.session-name {
+  font-weight: 600;
+  color: var(--el-text-color-primary);
+}
+
+.session-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 500;
+
+  i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  &.on {
+    color: var(--c-green);
+
+    i {
+      animation: session-pulse 2s infinite;
+    }
+  }
+
+  &.off {
+    color: var(--c-amber);
+  }
+}
+
+@keyframes session-pulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--c-green) 55%, transparent); }
+  70% { box-shadow: 0 0 0 6px transparent; }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+
+.notification-badge {
+  :deep(.el-badge__content) {
+    border: 2px solid var(--el-bg-color);
+  }
+}
+
+.user-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 8px 4px 4px;
+  margin-left: 6px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background .2s;
+
+  &:hover {
+    background: var(--el-fill-color-light);
+  }
+
+  .user-avatar {
+    background: linear-gradient(135deg, var(--c-violet), var(--c-pink));
     color: #fff;
     font-weight: 600;
     font-size: 13px;
   }
-  :deep(.el-select .el-input__inner::placeholder) {
-    color: rgba(255,255,255,0.7);
+
+  .user-name {
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.25;
+    color: var(--el-text-color-primary);
   }
-  :deep(.el-select .el-select__caret) {
-    color: #fff;
+
+  .user-role {
+    font-size: 12px;
+    line-height: 1.25;
+    color: var(--el-text-color-secondary);
   }
-}
 
-.avatar-wrapper {
-  margin-top: 5px;
-  position: relative;
-  cursor: pointer;
-
-  .user-avatar {
-    cursor: pointer;
-    width: 40px;
-    height: 40px;
-    border-radius: 10px;
-  }
-}
-
-.notification-badge {
-  margin-right: 18px;
-  margin-top: 6px;
-
-  // Keep Element Plus' default corner position (badge straddles the top-right
-  // corner of the bell, half outside the icon) — don't override the transform.
-  :deep(.el-badge__content) {
-    border: none;
-  }
-}
-
-.notification-icon {
-  font-size: 20px;
-  color: #fff;
-  cursor: pointer;
-
-  &:hover {
-    opacity: 0.85;
+  .user-caret {
+    color: var(--el-text-color-secondary);
   }
 }
 
@@ -216,12 +337,48 @@ const loginOut = async () => {
   top: 50%;
   left: 46%;
   font-weight: 600;
-  font-size: 20px;
+  font-size: 18px;
   transform: translate(-50%, -50%);
 }
 
-.right-menu {
-  cursor: pointer;
-  margin-right: 40px;
+@media (max-width: 768px) {
+  .user-text,
+  .user-caret,
+  .breadcrumb-container {
+    display: none;
+  }
+
+  .session-selector :deep(.session-sel) {
+    width: 150px !important;
+  }
+}
+</style>
+
+<style lang="scss">
+// Session dropdown (teleported, so not scoped)
+.session-pop {
+  .el-select-dropdown__item {
+    height: auto;
+    line-height: 1.3;
+    padding: 8px 16px;
+  }
+
+  .session-opt {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-width: 210px;
+  }
+
+  .session-opt-name {
+    font-weight: 600;
+  }
+
+  .session-opt-dates {
+    font-size: 12px;
+    color: var(--el-text-color-secondary);
+    font-weight: 400;
+  }
 }
 </style>

@@ -1,19 +1,19 @@
-// 全局变量定义
+// Global layout variables (colours live as CSS variables in theme.scss)
 $menuText: #475569;
-$menuActiveText: #ffffff;
-$menuActiveBG: #4f46e5;
-$subMenuActiveText: #ffffff;
+$menuActiveText: #2f6bff;
+$menuActiveBG: #eaf0ff;
+$subMenuActiveText: #2f6bff;
 
 $menuBg: #ffffff;
-$menuHover: #6366f1;
+$menuHover: #f3f6fc;
 
-$subMenuBg: #1e1b4b;
-$subMenuHover: #312e81;
-$sideBarWidth: 250px;
+$subMenuBg: #ffffff;
+$subMenuHover: #f3f6fc;
+$sideBarWidth: 240px;
 
 //navbar
-$navBarHeight: 50px;
+$navBarHeight: 60px;
 //tagsView
-$tagViewHeight: 38px;
+$tagViewHeight: 40px;
 //app-main padding
-$appMainPadding: 10px;
+$appMainPadding: 20px;

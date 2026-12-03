@@ -1,6 +1,6 @@
 <template>
-  <div id="screenfull" class="pl-1 pr-1 mtPx-2" >
-      <icon :class-name="isFullscreen ? 'fullscreen-exit' : 'fullscreen'" class="nav-svg-icon" @click="click"/>
+  <div id="screenfull" title="Full screen" @click="click">
+      <icon :class-name="isFullscreen ? 'fullscreen-exit' : 'fullscreen'" class="nav-svg-icon"/>
   </div>
 </template>
 
@@ -51,7 +51,6 @@ let { isFullscreen } = toRefs(resData)
 <style lang="scss">
 .nav-svg-icon {
   font-size: 18px;
-  color: #ffffff;
-  margin-top: 4px;
+  color: currentColor;
 }
 </style>

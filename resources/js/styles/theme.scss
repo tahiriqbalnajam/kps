@@ -1,0 +1,464 @@
+// ─────────────────────────────────────────────────────────────
+// KPS theme: Element Plus variables + a shared colour palette.
+// Each area of the school has its own hue (--c-*); the primary
+// Element Plus colour is the brand blue.
+// ─────────────────────────────────────────────────────────────
+:root {
+  --el-color-primary: #2f6bff;
+  --el-color-primary-light-3: #6d97ff;
+  --el-color-primary-light-5: #97b5ff;
+  --el-color-primary-light-7: #c1d3ff;
+  --el-color-primary-light-8: #d5e1ff;
+  --el-color-primary-light-9: #eaf0ff;
+  --el-color-primary-dark-2: #2656cc;
+  --el-font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --el-border-radius-base: 6px;
+  --el-border-radius-small: 4px;
+
+  --page-bg: #f5f7fa;
+
+  --c-blue: #2f6bff;
+  --c-green: #10b981;
+  --c-emerald: #059669;
+  --c-amber: #f59e0b;
+  --c-violet: #8b5cf6;
+  --c-pink: #ec4899;
+  --c-teal: #14b8a6;
+  --c-rose: #f43f5e;
+  --c-sky: #0ea5e9;
+  --c-orange: #f97316;
+  --c-indigo: #6366f1;
+
+  --brand-gradient: linear-gradient(120deg, #2f6bff 0%, #7c5cff 55%, #ec4899 100%);
+}
+
+body {
+  font-family: var(--el-font-family);
+  color: var(--el-text-color-primary);
+  background: var(--page-bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+// ── Cards ───────────────────────────────────────────────────
+.el-card {
+  border-radius: 10px;
+  border-color: var(--el-border-color-lighter);
+  --el-card-padding: 20px;
+
+  &.is-always-shadow,
+  &.is-hover-shadow:hover {
+    box-shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 1px 3px rgba(16, 24, 40, .06);
+  }
+}
+
+.el-card__header {
+  padding: 14px 20px;
+  font-weight: 600;
+}
+
+// ── Tables ──────────────────────────────────────────────────
+.el-table {
+  --el-table-header-bg-color: #f8fafc;
+  --el-table-header-text-color: var(--el-text-color-secondary);
+  --el-table-row-hover-bg-color: #f6f9ff;
+  --el-table-border-color: var(--el-border-color-lighter);
+  font-size: 13.5px;
+
+  th.el-table__cell {
+    font-weight: 600;
+    font-size: 12.5px;
+  }
+}
+
+// ── Buttons, inputs, dialogs ────────────────────────────────
+.el-button {
+  font-weight: 500;
+}
+
+.el-dialog {
+  border-radius: 12px;
+  --el-dialog-padding-primary: 20px;
+}
+
+.el-dialog__title {
+  font-weight: 600;
+}
+
+.el-drawer__header {
+  margin-bottom: 8px;
+  font-weight: 600;
+  color: var(--el-text-color-primary);
+}
+
+.el-tag {
+  font-weight: 500;
+}
+
+// ── Pagination ──────────────────────────────────────────────
+// The bar under a table is its own small card: white, light border, 10px
+// radius, right-aligned. The look sits on .el-pagination itself (not on a
+// wrapper), so a page that hides it with v-show leaves no empty box behind.
+.el-pagination {
+  margin-top: 16px;
+  padding: 12px 16px;
+  background: var(--el-bg-color);
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 10px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+
+// Wrapper blocks some pages put around it: the wrapper does the spacing.
+.demo-pagination-block,
+.pagination-section,
+.pagination-container {
+  margin-top: 16px;
+
+  > .el-pagination {
+    margin-top: 0;
+  }
+}
+
+// Inside a card, tab panel, dialog or drawer the surface already frames the
+// bar, so it drops its own box instead of nesting a box in a box.
+.el-card__body,
+.el-tabs__content,
+.el-dialog__body,
+.el-drawer__body {
+  .el-pagination {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+}
+
+.el-dropdown-menu__item .el-icon {
+  margin-right: 8px;
+}
+
+// ── Page building blocks (use these in views) ───────────────
+.page-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+
+  h1 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+
+    &::before {
+      content: '';
+      display: inline-block;
+      width: 4px;
+      height: 18px;
+      border-radius: 2px;
+      margin-right: 10px;
+      background: linear-gradient(var(--c-blue), var(--c-pink));
+    }
+  }
+
+  p {
+    margin: 4px 0 0;
+    color: var(--el-text-color-secondary);
+    font-size: 13px;
+  }
+}
+
+// Coloured icon chip used in card titles: <span class="title-icon" style="--c: var(--c-green)">
+.title-icon {
+  --c: var(--el-color-primary);
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  display: inline-grid;
+  place-items: center;
+  font-size: 15px;
+  background: color-mix(in srgb, var(--c) 14%, transparent);
+  color: var(--c);
+  transition: background .2s, color .2s;
+  flex: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
+  }
+}
+
+// ─────────────────────────────────────────────────────────────
+// List pages: one look for every page that lists or reports data.
+//
+//   <div class="app-container">
+//     <FilterBar>                       ← components/FilterBar
+//       <el-input class="fb-search" …/> ← search first, 260px
+//       <el-select …/>                  ← filters, 180px each
+//       <template #actions>
+//         <el-button icon="Download">Export</el-button>
+//         <el-button type="primary" icon="Plus">Add student</el-button>
+//       </template>
+//     </FilterBar>
+//     <el-card shadow="never" class="table-card">
+//       <div class="bulk-bar">…</div>   ← optional, while rows are selected
+//       <el-table …/>                   ← no stripe / border props
+//       <el-pagination …/>              ← sits in the card's footer
+//     </el-card>
+//   </div>
+// ─────────────────────────────────────────────────────────────
+.filter-bar {
+  --fb-control: 180px;
+  display: flex;
+  align-items: center;
+  gap: 12px 16px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  margin-bottom: 16px;
+  background: var(--el-bg-color);
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 10px;
+
+  &__filters {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    flex: 1 1 420px;
+    min-width: 0;
+
+    > .el-input,
+    > .el-select,
+    > .el-cascader,
+    > .el-date-editor.el-input {
+      width: var(--fb-control);
+    }
+
+    > .el-date-editor--daterange,
+    > .el-date-editor--monthrange,
+    > .el-date-editor--datetimerange {
+      width: 250px;
+      flex: none;
+    }
+
+    // The search box leads the bar and is a little wider.
+    > .fb-search {
+      width: 260px;
+    }
+
+    > .fb-wide {
+      width: 240px;
+    }
+
+    // Older pages lay filters out with el-row / el-col; let them span the bar.
+    > .el-row {
+      flex: 1 1 100%;
+      row-gap: 10px;
+    }
+
+    .filter-item {
+      margin: 0;
+      vertical-align: middle;
+    }
+
+    > .el-button,
+    > .el-checkbox,
+    > .el-radio-group,
+    > .el-switch {
+      margin: 0;
+    }
+
+    // Labelled filters (<el-form-item label="Month">) sit inline.
+    .el-form-item {
+      margin: 0;
+    }
+
+    .el-form-item__label {
+      font-weight: 500;
+      color: var(--el-text-color-regular);
+    }
+  }
+
+  // Small muted note inside the bar, e.g. "128 records".
+  .fb-note {
+    color: var(--el-text-color-secondary);
+    font-size: 13px;
+  }
+
+  &__actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-left: auto;
+
+    > .el-button,
+    > .el-dropdown,
+    > .el-upload {
+      margin: 0;
+    }
+  }
+
+  .el-button + .el-button {
+    margin-left: 0;
+  }
+
+  @media (max-width: 768px) {
+    padding: 12px;
+
+    &__filters {
+      flex-basis: 100%;
+
+      > .el-input,
+      > .el-select,
+      > .el-cascader,
+      > .el-date-editor,
+      > .fb-search,
+      > .fb-wide {
+        width: 100% !important;
+        max-width: 100%;
+        box-sizing: border-box;
+      }
+    }
+
+    &__actions {
+      width: 100%;
+      justify-content: flex-end;
+    }
+  }
+}
+
+// A running figure in a bar or table head, e.g. "Total collected  Rs 48,500".
+.fb-stat {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 0 4px;
+  color: var(--el-text-color-secondary);
+  font-size: 13px;
+  white-space: nowrap;
+
+  b {
+    color: var(--el-text-color-primary);
+    font-size: 16px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &.is-green b { color: var(--c-green); }
+  &.is-rose b { color: var(--c-rose); }
+  &.is-blue b { color: var(--c-blue); }
+}
+
+// Table surface: the table runs edge to edge inside the card, the header
+// band spans the full width, and pagination is the card's footer.
+.table-card.el-card {
+  overflow: hidden;
+
+  > .el-card__body {
+    padding: 0;
+  }
+
+  > .el-card__header {
+    padding: 12px 16px;
+  }
+
+  .el-table {
+    --el-table-border-color: var(--el-border-color-lighter);
+
+    .el-table__cell:first-child .cell {
+      padding-left: 16px;
+    }
+
+    .el-table__cell:last-child .cell {
+      padding-right: 16px;
+    }
+
+    // Last row needs no rule above the card's footer.
+    &::before {
+      display: none;
+    }
+  }
+
+  .el-card__body .el-pagination {
+    margin: 0;
+    padding: 12px 16px;
+    border-top: 1px solid var(--el-border-color-lighter);
+  }
+
+  .pagination-container,
+  .demo-pagination-block,
+  .pagination-section {
+    margin-top: 0;
+  }
+
+  .bulk-bar {
+    margin: 12px 16px;
+  }
+
+  // Optional strip above the table for totals: <div class="table-card__head">
+  .table-card__head {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--el-border-color-lighter);
+  }
+}
+
+// Shown above the table while rows are selected.
+.bulk-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  margin-bottom: 12px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--c-blue) 8%, var(--el-bg-color));
+  border: 1px solid color-mix(in srgb, var(--c-blue) 25%, transparent);
+
+  .bulk-count {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 600;
+    color: var(--c-blue);
+    font-size: 13px;
+    margin-right: 6px;
+  }
+
+  .el-button {
+    --b: var(--c-blue);
+    margin-left: 0;
+    color: var(--b);
+    background: var(--el-bg-color);
+    border-color: color-mix(in srgb, var(--b) 35%, transparent);
+
+    &:hover {
+      color: #fff;
+      background: var(--b);
+      border-color: var(--b);
+    }
+  }
+
+  .b-amber { --b: var(--c-amber); }
+  .b-violet { --b: var(--c-violet); }
+  .b-blue { --b: var(--c-blue); }
+  .b-rose { --b: var(--c-rose); }
+  .b-green { --b: var(--c-green); }
+}
+
+@media print {
+  .filter-bar,
+  .bulk-bar {
+    display: none !important;
+  }
+}

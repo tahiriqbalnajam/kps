@@ -13,8 +13,7 @@ export const appStore = defineStore('app', {
       device: 'desktop',
       language: getLanguage(),
       size: Cookies.get('size') || 'medium',
-      cachedViews: [],
-      cachedViewsDeep: [],
+      // Page caching (keep-alive) lives in the tags-view store's cachedViews.
       settings: defaultSettings
     }
   },
@@ -58,47 +57,6 @@ export const appStore = defineStore('app', {
       this.$patch((state) => {
         state.size = size
         Cookies.set('size', size)
-      })
-    },
-
-    /*keepAlive缓存*/
-    addCachedView(view) {
-      this.$patch((state) => {
-        if (state.cachedViews.includes(view)) {
-          return
-        }
-        state.cachedViews.push(view)
-      })
-    },
-    delCachedView(view) {
-      this.$patch((state) => {
-        const index = state.cachedViews.indexOf(view)
-        index > -1 && state.cachedViews.splice(index, 1)
-      })
-    },
-    resetCachedView() {
-      this.$patch((state) => {
-        state.cachedViews = []
-      })
-    },
-    /*third  keepAlive*/
-    addCachedViewDeep(view) {
-      this.$patch((state) => {
-        if (state.cachedViewsDeep.includes(view)) {
-          return
-        }
-        state.cachedViewsDeep.push(view)
-      })
-    },
-    delCachedViewDeep(view) {
-      this.$patch((state) => {
-        const index = state.cachedViewsDeep.indexOf(view)
-        index > -1 && state.cachedViewsDeep.splice(index, 1)
-      })
-    },
-    resetCachedViewDeep() {
-      this.$patch((state) => {
-        state.cachedViewsDeep = []
       })
     },
     changeSetting(data) {

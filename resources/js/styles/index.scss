@@ -3,6 +3,7 @@
 @import './scss-suger.scss';
 @import './elemenet-style-overflow.scss';
 @import "./sidebar.scss";
+@import "./theme.scss";
 
 
 @font-face {
@@ -11,7 +12,7 @@
    url(./fonts/Helvetica_Neue_UltraLight/Helvetica_Neue_UltraLight.ttf) format("truetype");
 }
 body {
-  font: 14px Poppins,'Helvetica Neue', Helvetica, Arial, sans-serif;
+  font: 14px 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 }
 
 a {
@@ -76,17 +77,6 @@ output {
   line-height: 1;
 }
 
-.el-pagination {
-    margin-top: 10px;
-    background: white;
-    padding: 10px;
-    border-radius: 5px;
-}
-
-.el-menu-item {
-  height: 40px;
-  line-height: 40px;
-}
 
 /* Print styles — hide layout chrome, show only report content */
 @media print {

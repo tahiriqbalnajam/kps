@@ -1,8 +1,9 @@
-import './styles/index.scss';
 import {createApp} from 'vue'
 import Cookies from 'js-cookie';
 import ElementPlus from 'element-plus'
 import 'element-plus/dist/index.css'
+// App styles load after Element Plus so the theme overrides win
+import './styles/index.scss';
 import router from './router';
 import i18n from './lang'; // Internationalization
 import App from './views/App.vue'

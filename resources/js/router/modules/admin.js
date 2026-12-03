@@ -16,13 +16,13 @@ const adminRoutes = {
     /** User managements */
     {
       path: '/settings',
-      redirect: '/settings/Setting',
+      redirect: '/settings/settings',
       children: [
         {
           path: 'settings',
           component: () => import('@/views/settings/Setting.vue'),
           name: 'Setting',
-          meta: { title: 'Setting', bootstrapIcon: 'gear-fill', noCache: true },
+          meta: { title: 'Setting', bootstrapIcon: 'gear-fill' },
         },
       ],
     },

@@ -2,13 +2,13 @@
   <template v-if="!item.hidden">
     <template v-if="showSidebarItem(item.children, item)">
       <Link v-if="onlyOneChild.meta" :to="resolvePath(onlyOneChild.path)">
-        <el-menu-item :index="resolvePath(onlyOneChild.path)" :class="{ 'submenu-title-noDropdown': !isNest }">
+        <el-menu-item :index="resolvePath(onlyOneChild.path)" :class="{ 'submenu-title-noDropdown': !isNest }" :style="menuColor">
           <item :meta="onlyOneChild.meta || item.meta" />
           <template #title>{{ generateTitle(onlyOneChild.meta?.title) }}</template>
         </el-menu-item>
       </Link>
     </template>
-    <el-sub-menu v-else ref="subMenu" :index="resolvePath(item.path)" popper-append-to-body>
+    <el-sub-menu v-else ref="subMenu" :index="resolvePath(item.path)" :style="menuColor" popper-append-to-body>
       <template v-if="item.meta" #title>
         <item :meta="item.meta" />
         <span>{{ generateTitle(item.meta.title) }}</span>
@@ -45,6 +45,24 @@ const props = defineProps({
     type: String,
     default: ''
   }
+})
+// Each top-level menu gets its own colour (icons, hover and active state use --mc)
+const MENU_COLORS = {
+  dashboard: 'blue', aiassistant: 'violet', students: 'green', parents: 'orange', teachers: 'violet',
+  academics: 'indigo', attendance: 'teal', finance: 'emerald', assessments: 'pink', communication: 'sky',
+  'school diary': 'amber', timetable: 'orange', administrator: 'rose', userprofile: 'blue'
+}
+const FALLBACK = ['blue', 'green', 'violet', 'orange', 'pink', 'teal', 'sky', 'amber', 'indigo', 'rose']
+const menuColor = computed(() => {
+  if (props.isNest) return {}
+  const key = String(props.item.meta?.title || props.item.children?.[0]?.meta?.title || props.item.path || '').toLowerCase()
+  let c = MENU_COLORS[key]
+  if (!c) {
+    let h = 0
+    for (const ch of key) h = (h * 31 + ch.charCodeAt(0)) >>> 0
+    c = FALLBACK[h % FALLBACK.length]
+  }
+  return { '--mc': `var(--c-${c})` }
 })
 let onlyOneChild = ref(null)
 const showSidebarItem = (children = [], parent) => {

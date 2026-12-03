@@ -7,7 +7,30 @@ import Layout from '@/layout/Layout.vue'
 import adminRoutes from './modules/admin'
 import errorRoutes from './modules/error'
 
+/*
+ * Page caching: every named page inside the Layout is kept alive while its tab
+ * is open, so search text, filters, pagination and scroll survive switching
+ * menus (see layout/components/AppMain.vue). Set `meta.noCache: true` only on
+ * pages that must load fresh each visit: detail/edit/create pages (an :id
+ * param, or a list that a create/edit form sends you back to), pages holding a
+ * device such as the camera, and money pages whose balances other pages change.
+ * Don't put noCache on parent/group records: vue-router merges parent meta into
+ * every child.
+ */
 export const constantRoutes = [
+  {
+    // Target of the tag bar's "Refresh": drops the page's cached copy, routes
+    // here, and views/redirect bounces straight back so the page remounts.
+    path: '/redirect',
+    component: Layout,
+    hidden: true,
+    children: [
+      {
+        path: '/redirect/:path(.*)',
+        component: () => import('@/views/redirect/index.vue'),
+      },
+    ],
+  },
   {
     path: '/login',
     component: () => import('@/views/login/index.vue'),
@@ -55,28 +78,28 @@ export const asyncRoutes = [
   {
     path: '/ai-assistant',
     component: Layout,
-    redirect: 'ai-assistant/index',
-    meta: { title: 'aiAssistant', bootstrapIcon: 'robot', noCache: true, permissions: ['view menu ai'] },
+    redirect: '/ai-assistant/index',
+    meta: { title: 'aiAssistant', bootstrapIcon: 'robot', permissions: ['view menu ai'] },
     children: [
       {
         path: 'index',
         component: () => import('@/views/aidata/AiAssistant.vue'),
         name: 'AI Assistant',
-        meta: { title: 'aiAssistant', bootstrapIcon: 'robot', noCache: true, permissions: ['view menu ai'] },
+        meta: { title: 'aiAssistant', bootstrapIcon: 'robot', permissions: ['view menu ai'] },
       },
     ],
   },
   {
     path: '/students',
     component: Layout,
-    redirect: 'students/list',
-    meta: { title: 'Students', bootstrapIcon: 'mortarboard-fill', noCache: true, permissions: ['view menu students'] },
+    redirect: '/students/list',
+    meta: { title: 'Students', bootstrapIcon: 'mortarboard-fill', permissions: ['view menu students'] },
     children: [
       {
         path: 'list',
         component: () => import('@/views/students/StudentList.vue'),
         name: 'Students List',
-        meta: { title: 'Students', bootstrapIcon: 'person-lines-fill', icon: 'person-lines-fill', noCache: true, permissions: ['view menu students', 'manage students'] },
+        meta: { title: 'Students', bootstrapIcon: 'person-lines-fill', icon: 'person-lines-fill', permissions: ['view menu students', 'manage students'] },
       },
       {
         path: 'report/:id',
@@ -118,28 +141,28 @@ export const asyncRoutes = [
   {
     path: '/parents',
     component: Layout,
-    redirect: 'parents/list',
-    meta: { title: 'Parents', bootstrapIcon: 'person-vcard-fill', noCache: true, permissions: ['view menu parents'] },
+    redirect: '/parents/list',
+    meta: { title: 'Parents', bootstrapIcon: 'person-vcard-fill', permissions: ['view menu parents'] },
     children: [
       {
         path: 'list',
         component: () => import('@/views/parents/parentlist.vue'),
         name: 'Parents',
-        meta: { title: 'Parents', bootstrapIcon: 'person-vcard-fill', noCache: true, permissions: ['view menu parents'] },
+        meta: { title: 'Parents', bootstrapIcon: 'person-vcard-fill', permissions: ['view menu parents'] },
       },
     ],
   },
   {
     path: '/teacher',
     component: Layout,
-    redirect: 'teacher/list',
-    meta: { title: 'Teachers', bootstrapIcon: 'person-gear', noCache: true, permissions: ['view menu teachers'] },
+    redirect: '/teacher/list',
+    meta: { title: 'Teachers', bootstrapIcon: 'person-gear', permissions: ['view menu teachers'] },
     children: [
       {
         path: 'list',
         component: () => import('@/views/teachers/TeacherList.vue'),
         name: 'Teachers',
-        meta: { title: 'Teachers', bootstrapIcon: 'people', noCache: true },
+        meta: { title: 'Teachers', bootstrapIcon: 'people' },
       },
       {
         path: 'teacher-pay',
@@ -151,7 +174,7 @@ export const asyncRoutes = [
         path: 'class-observation',
         component: () => import('@/views/teachers/TeacherObservation.vue'),
         name: 'Teacher Observation',
-        meta: { title: 'Observation', bootstrapIcon: 'file-spreadsheet', noCache: true },
+        meta: { title: 'Observation', bootstrapIcon: 'file-spreadsheet' },
       },
       {
         path: 'profile/:id',
@@ -165,54 +188,54 @@ export const asyncRoutes = [
   {
     path: '/academics',
     component: Layout,
-    redirect: 'academics/list',
-    meta: { title: 'Academics', bootstrapIcon: 'mortarboard-fill', noCache: true, permissions: ['view menu classes'] },
+    redirect: '/academics/list',
+    meta: { title: 'Academics', bootstrapIcon: 'mortarboard-fill', permissions: ['view menu classes'] },
     children: [
       {
         path: 'sessions',
         component: () => import('@/views/academics/AcademicSessions.vue'),
         name: 'Academic Sessions',
-        meta: { title: 'Sessions', bootstrapIcon: 'calendar3-range', noCache: true },
+        meta: { title: 'Sessions', bootstrapIcon: 'calendar3-range' },
       },
       {
         path: 'list',
         component: () => import('@/views/stdclasses/classlist.vue'),
         name: 'Classes',
-        meta: { title: 'Classes', bootstrapIcon: 'clipboard-minus-fill', noCache: true },
+        meta: { title: 'Classes', bootstrapIcon: 'clipboard-minus-fill' },
       },
       {
         path: 'subjects',
         component: () => import('@/views/stdclasses/subjects.vue'),
         name: 'Subjects',
-        meta: { title: 'Subjects', bootstrapIcon: 'book-half', noCache: true },
+        meta: { title: 'Subjects', bootstrapIcon: 'book-half' },
       },
       {
         path: 'subject_class',
         component: () => import('@/views/stdclasses/subjectToClass.vue'),
         name: 'Assign Subject',
-        meta: { title: 'Assign Subject', bootstrapIcon: 'book', noCache: true },
+        meta: { title: 'Assign Subject', bootstrapIcon: 'book' },
       },
       {
         path: 'syllabus',
-        meta: { title: 'Syllabus', bootstrapIcon: 'person-workspace', noCache: true, permissions: ['view menu classes'] },
+        meta: { title: 'Syllabus', bootstrapIcon: 'person-workspace', permissions: ['view menu classes'] },
         children: [
           {
             path: 'repository',
             name: 'SyllabusSetup',
             component: () => import('@/views/syllabus/SyllabusRepository.vue'),
-            meta: { title: 'Syllabus Setup', noCache: true }
+            meta: { title: 'Syllabus Setup' }
           },
           {
             path: 'tracking',
             name: 'SyllabusProgress',
             component: () => import('@/views/syllabus/SyllabusTrackingEntry.vue'),
-            meta: { title: 'Mark Progress', noCache: true }
+            meta: { title: 'Mark Progress' }
           },
           {
             path: 'completion',
             name: 'SyllabusReport',
             component: () => import('@/views/syllabus/SyllabusCompletionTracker.vue'),
-            meta: { title: 'Completion Report', noCache: true }
+            meta: { title: 'Completion Report' }
           }
         ]
       },
@@ -221,32 +244,32 @@ export const asyncRoutes = [
   {
     path: '/attendance',
     component: Layout,
-    redirect: 'attendance/mark/add',
-    meta: { title: 'Attendance', bootstrapIcon: 'calendar-check-fill', noCache: true, permissions: ['view menu attendance'] },
+    redirect: '/attendance/mark/add',
+    meta: { title: 'Attendance', bootstrapIcon: 'calendar-check-fill', permissions: ['view menu attendance'] },
     children: [
       {
         path: 'mark',
-        redirect: 'mark/add',
-        meta: { title: 'Mark', bootstrapIcon: 'calendar-plus', noCache: true },
+        redirect: '/attendance/mark/add',
+        meta: { title: 'Mark', bootstrapIcon: 'calendar-plus' },
         children: [
           {
             path: 'add',
             component: () => import('@/views/attendance/StudentAttendance.vue'),
             name: 'Students',
-            meta: { title: 'Students', bootstrapIcon: 'calendar-plus', noCache: true },
+            meta: { title: 'Students', bootstrapIcon: 'calendar-plus' },
           },
           {
             path: 'attendance',
             component: () => import('@/views/teachers/AddAttendance.vue'),
             name: 'Teacher',
-            meta: { title: 'Teacher', bootstrapIcon: 'calendar3', noCache: true },
+            meta: { title: 'Teacher', bootstrapIcon: 'calendar3' },
           },
         ],
       },
       {
         path: 'reports',
-        redirect: 'reports/report',
-        meta: { title: 'Reports', bootstrapIcon: 'calendar-plus', noCache: true },
+        redirect: '/attendance/reports/report',
+        meta: { title: 'Reports', bootstrapIcon: 'calendar-plus' },
         children: [
           {
             path: 'report',
@@ -262,19 +285,19 @@ export const asyncRoutes = [
             path: 'students-monthly-report',
             component: () => import('@/views/attendance/StudentsAttMonthlyReport.vue'),
             name: 'Monthly/Classwise',
-            meta: { title: 'Monthly/Classwise', bootstrapIcon: 'calendar3', noCache: true },
+            meta: { title: 'Monthly/Classwise', bootstrapIcon: 'calendar3' },
           },
           {
             path: 'daily-classwise',
             component: () => import('@/views/attendance/AttReportDailyClasswise.vue'),
             name: 'Daily/Classwise',
-            meta: { title: 'Daily/Classwise', bootstrapIcon: 'calendar-date-fill', noCache: true },
+            meta: { title: 'Daily/Classwise', bootstrapIcon: 'calendar-date-fill' },
           },
           {
             path: 'student-yearly',
             component: () => import('@/views/attendance/AttReportStudentYearly.vue'),
             name: 'Any Student',
-            meta: { title: 'Any Student', bootstrapIcon: 'calendar3-range', noCache: true },
+            meta: { title: 'Any Student', bootstrapIcon: 'calendar3-range' },
           },
           {
             path: 'attendance-graph',
@@ -290,19 +313,19 @@ export const asyncRoutes = [
             path: 'absent-foreach-class',
             component: () => import('@/views/attendance/AbsentForeachClass.vue'),
             name: 'Absent per class',
-            meta: { title: 'Absent Per Class', bootstrapIcon: 'calendar-minus-fill', noCache: true },
+            meta: { title: 'Absent Per Class', bootstrapIcon: 'calendar-minus-fill' },
           },
           {
             path: 'teacher-att-report',
             component: () => import('@/views/teachers/TeacherMonthlyAttReport.vue'),
             name: 'Teacher Monthly',
-            meta: { title: 'Teachers Monthly', bootstrapIcon: 'calendar-check-fill', noCache: true },
+            meta: { title: 'Teachers Monthly', bootstrapIcon: 'calendar-check-fill' },
           },
           {
             path: 'annual-top3',
             component: () => import('@/views/attendance/AnnualAttendanceTop3.vue'),
             name: 'Annual Top 3',
-            meta: { title: 'Annual Attendance', bootstrapIcon: 'trophy-fill', noCache: true },
+            meta: { title: 'Annual Attendance', bootstrapIcon: 'trophy-fill' },
           },
         ],
       },
@@ -316,7 +339,7 @@ export const asyncRoutes = [
         path: 'holidays',
         component: () => import('@/views/attendance/Holidays.vue'),
         name: 'Manage Holidays',
-        meta: { title: 'Manage Holidays', bootstrapIcon: 'calendar3-range', noCache: true },
+        meta: { title: 'Manage Holidays', bootstrapIcon: 'calendar3-range' },
       },
     ],
   },
@@ -324,12 +347,12 @@ export const asyncRoutes = [
     path: '/finance',
     component: Layout,
     redirect: '/finance/accounting/dashboard',
-    meta: { title: 'Finance', bootstrapIcon: 'credit-card-2-back-fill', noCache: true, permissions: ['view menu finance'] },
+    meta: { title: 'Finance', bootstrapIcon: 'credit-card-2-back-fill', permissions: ['view menu finance'] },
     children: [
       {
         path: 'fee',
-        redirect: 'fee/paidlist',
-        meta: { title: 'Fee', bootstrapIcon: 'currency-dollar', noCache: true, permissions: ['view menu fee'] },
+        redirect: '/finance/fee/paidlist',
+        meta: { title: 'Fee', bootstrapIcon: 'currency-dollar', permissions: ['view menu fee'] },
         children: [
           {
             path: 'paidlist',
@@ -347,7 +370,7 @@ export const asyncRoutes = [
             path: 'feetypes',
             component: () => import('@/views/fee/feetypes.vue'),
             name: 'Fee Types',
-            meta: { title: 'Fee Types', bootstrapIcon: 'currency-exchange', noCache: true },
+            meta: { title: 'Fee Types', bootstrapIcon: 'currency-exchange' },
           },
           {
             path: 'feevoucher',
@@ -371,8 +394,8 @@ export const asyncRoutes = [
       },
       {
         path: 'accounting',
-        redirect: 'accounting/dashboard',
-        meta: { title: 'Accounting', bootstrapIcon: 'calculator', noCache: true, permissions: ['view menu accounting'] },
+        redirect: '/finance/accounting/dashboard',
+        meta: { title: 'Accounting', bootstrapIcon: 'calculator', permissions: ['view menu accounting'] },
         children: [
           {
             path: 'dashboard',
@@ -390,19 +413,19 @@ export const asyncRoutes = [
             path: 'income',
             component: () => import('@/views/accounting/IncomeForm.vue'),
             name: 'Add Income',
-            meta: { title: 'Add Income', bootstrapIcon: 'plus-circle', noCache: true },
+            meta: { title: 'Add Income', bootstrapIcon: 'plus-circle' },
           },
           {
             path: 'expense',
             component: () => import('@/views/accounting/ExpenseForm.vue'),
             name: 'Add Expense',
-            meta: { title: 'Add Expense', bootstrapIcon: 'dash-circle', noCache: true },
+            meta: { title: 'Add Expense', bootstrapIcon: 'dash-circle' },
           },
         ],
       },
       {
         path: 'accounts',
-        redirect: 'accounts/index',
+        redirect: '/finance/accounts/index',
         name: 'Accounts',
         alwaysShow: true,
         meta: {
@@ -430,26 +453,26 @@ export const asyncRoutes = [
   {
     path: '/exam',
     component: Layout,
-    redirect: 'exam/test',
-    meta: { title: 'Assessments', bootstrapIcon: 'journal-text', noCache: true, permissions: ['view menu exam'], },
+    redirect: '/exam/test',
+    meta: { title: 'Assessments', bootstrapIcon: 'journal-text', permissions: ['view menu exam'], },
     children: [
       {
         path: 'exam',
         component: () => import('@/views/exam/ExamList.vue'),
         name: 'Add Exam',
-        meta: { title: 'Exam', bootstrapIcon: 'clipboard2-pulse', noCache: true },
+        meta: { title: 'Exam', bootstrapIcon: 'clipboard2-pulse' },
       },
       {
         path: 'test',
         component: () => import('@/views/exam/TestList.vue'),
         name: 'Add Test',
-        meta: { title: 'Test', bootstrapIcon: 'clipboard2-data', noCache: true },
+        meta: { title: 'Test', bootstrapIcon: 'clipboard2-data' },
       },
       {
         path: 'index',
         component: () => import('@/views/exam/Chapters.vue'),
         name: 'Generate Test',
-        meta: { title: 'Chapters', bootstrapIcon: 'book', noCache: true },
+        meta: { title: 'Chapters', bootstrapIcon: 'book' },
       },
       {
         path: 'chapter_options/:id',
@@ -462,33 +485,33 @@ export const asyncRoutes = [
         path: 'low-performance',
         component: () => import('@/views/exam/LowPerformance.vue'),
         name: 'Low Performance',
-        meta: { title: 'Low Performance', bootstrapIcon: 'graph-down-arrow', noCache: true },
+        meta: { title: 'Low Performance', bootstrapIcon: 'graph-down-arrow' },
       },
     ],
   },
   {
     path: '/communication',
     component: Layout,
-    redirect: 'communication/queue',
-    meta: { title: 'Communication', bootstrapIcon: 'chat-right-text-fill', noCache: true, permissions: ['view menu communication'] },
+    redirect: '/communication/queue',
+    meta: { title: 'Communication', bootstrapIcon: 'chat-right-text-fill', permissions: ['view menu communication'] },
     children: [
       {
         path: 'queue',
         component: () => import('@/views/sms/Queue.vue'),
         name: 'Whatsapp Queue',
-        meta: { title: 'Whatsapp Queue', bootstrapIcon: 'whatsapp', noCache: true },
+        meta: { title: 'Whatsapp Queue', bootstrapIcon: 'whatsapp' },
       },
       {
         path: 'complaints',
         component: () => import('@/views/complaint/ComplaintManagement.vue'),
         name: 'Complaints',
-        meta: { title: 'Complaints', bootstrapIcon: 'exclamation-triangle-fill', noCache: true },
+        meta: { title: 'Complaints', bootstrapIcon: 'exclamation-triangle-fill' },
       },
       {
         path: 'announcements',
         component: () => import('@/views/communication/AnnouncementManage.vue'),
         name: 'Announcements',
-        meta: { title: 'Announcements', bootstrapIcon: 'megaphone-fill', noCache: true },
+        meta: { title: 'Announcements', bootstrapIcon: 'megaphone-fill' },
       },
     ],
   },
@@ -496,46 +519,46 @@ export const asyncRoutes = [
     path: '/diary',
     component: Layout,
     redirect: '/diary/manage',
-    meta: { title: 'School Diary', bootstrapIcon: 'journal-bookmark-fill', noCache: true, permissions: ['view menu diary'] },
+    meta: { title: 'School Diary', bootstrapIcon: 'journal-bookmark-fill', permissions: ['view menu diary'] },
     children: [
       {
         path: 'manage',
         component: () => import('@/views/diary/DiaryManage.vue'),
         name: 'DiaryManage',
-        meta: { title: 'School Diary', bootstrapIcon: 'journal-bookmark-fill', noCache: true, permissions: ['view menu diary']  },
+        meta: { title: 'School Diary', bootstrapIcon: 'journal-bookmark-fill', permissions: ['view menu diary']  },
       },
     ],
   },
   {
     path: '/timetable',
     component: Layout,
-    redirect: 'timetable/create',
-    meta: { title: 'TimeTable', bootstrapIcon: 'clock-fill', noCache: true, permissions: ['view menu timetable'] },
+    redirect: '/timetable/generator',
+    meta: { title: 'TimeTable', bootstrapIcon: 'clock-fill', permissions: ['view menu timetable'] },
     children: [
       {
         path: 'generator',
         component: () => import('@/views/timetable/TimeTable.vue'),
         name: 'Generat',
-        meta: { title: 'Generate Timetable', bootstrapIcon: 'calendar3', noCache: true },
+        meta: { title: 'Generate Timetable', bootstrapIcon: 'calendar3' },
       },
       {
         path: 'periods',
         component: () => import('@/views/timetable/Periods.vue'),
         name: 'Periods',
-        meta: { title: 'Add/Edit Periods', bootstrapIcon: 'watch', noCache: true },
+        meta: { title: 'Add/Edit Periods', bootstrapIcon: 'watch' },
       },
     ],
   },
   {
     path: '/profile',
     component: Layout,
-    redirect: 'profile/edit',
+    redirect: '/profile/edit',
     children: [
       {
         path: 'edit',
         component: () => import('@/views/users/SelfProfile.vue'),
         name: 'SelfProfile',
-        meta: { title: 'userProfile', bootstrapIcon: 'person-circle', noCache: true },
+        meta: { title: 'userProfile', bootstrapIcon: 'person-circle' },
       },
     ],
   },

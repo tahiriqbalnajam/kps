@@ -70,32 +70,10 @@ const activeMenu = computed(() => {
     border-right: none;
   }
   .el-scrollbar__wrap {
-    padding-bottom: 10vh;
+    padding-bottom: 6vh;
   }
 }
-.el-sub-menu .el-menu-item {
-  height: 33px !important;
-  font-size: 12px;
-}
-.el-sub-menu .el-menu-item:hover {
-  color:white;
-}
-.el-menu-vertical {
-  --el-menu-item-height: 40px;
-}
-.el-sub-menu__title {
-  height: 40px !important;
-}
-.el-menu-vertical {
+.el-menu-vertical:not(.el-menu--collapse) {
   width: $sideBarWidth;
-
-  .el-menu-item, .el-sub-menu {
-    svg {
-      margin-right: 16px;
-      position: relative;
-      fill: currentColor;
-      vertical-align: -7px !important;
-    }
-  }
 }
 </style>

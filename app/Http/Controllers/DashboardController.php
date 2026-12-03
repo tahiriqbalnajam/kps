@@ -57,10 +57,92 @@ class DashboardController extends Controller
                                                    'teacher_birthdays' => $teacher_birthday,
                                                    'newAdmissions' => $newAdmissions,
                                                    'newAdmissionsPerClass' => $newAdmissionsPerClass,
-                                                   'at_risk_students' => $at_risk_students
+                                                   'at_risk_students' => $at_risk_students,
+                                                   'attendance_trend' => $this->getAttendanceTrend($total_students),
+                                                   'fee_summary' => $this->getFeeSummary($date),
                                                 ]));
 
 
+    }
+
+    /**
+     * Daily student attendance % for the last 14 days that have attendance marked.
+     */
+    public function getAttendanceTrend($totalStudents)
+    {
+        try {
+            if ($totalStudents <= 0) {
+                return [];
+            }
+            return StudentAttendance::query()
+                ->whereDate('attendance_date', '>=', Carbon::now()->subDays(30)->toDateString())
+                ->whereDate('attendance_date', '<=', Carbon::now()->toDateString())
+                ->selectRaw("attendance_date as day, SUM(CASE WHEN status = 'present' THEN 1 ELSE 0 END) as present")
+                ->groupBy('attendance_date')
+                ->orderBy('attendance_date', 'desc')
+                ->limit(14)
+                ->get()
+                ->reverse()
+                ->values()
+                ->map(fn ($row) => [
+                    'date' => Carbon::parse($row->day)->toDateString(),
+                    'present' => (int) $row->present,
+                    'percentage' => round(min(100, $row->present / $totalStudents * 100), 1),
+                ]);
+        } catch (\Throwable $e) {
+            return [];
+        }
+    }
+
+    /**
+     * Fee collected this month against the monthly fee of active students, overall and per class.
+     */
+    public function getFeeSummary($date)
+    {
+        try {
+            $start = $date->copy()->startOfMonth()->toDateTimeString();
+            $end = $date->copy()->endOfMonth()->toDateTimeString();
+
+            $expectedByClass = DB::table('students')
+                ->leftJoin('classes', 'classes.id', '=', 'students.class_id')
+                ->where('students.status', 'enable')
+                ->groupBy('students.class_id', 'classes.name')
+                ->selectRaw('students.class_id, classes.name as class_name, SUM(COALESCE(students.monthly_fee, 0)) as expected')
+                ->get()
+                ->keyBy('class_id');
+
+            $collectedByClass = DB::table('fee')
+                ->join('students', 'students.id', '=', 'fee.student_id')
+                ->whereBetween('fee.created_at', [$start, $end])
+                ->groupBy('students.class_id')
+                ->selectRaw('students.class_id, SUM(COALESCE(fee.amount, 0)) as collected')
+                ->pluck('collected', 'class_id');
+
+            $expected = (float) $expectedByClass->sum('expected');
+            $collected = (float) $collectedByClass->sum();
+
+            $classes = $expectedByClass->map(function ($row) use ($collectedByClass) {
+                $exp = (float) $row->expected;
+                $col = (float) ($collectedByClass[$row->class_id] ?? 0);
+                return [
+                    'class_name' => $row->class_name ?? 'Unassigned',
+                    'expected' => $exp,
+                    'collected' => $col,
+                    'percentage' => $exp > 0 ? round(min(100, $col / $exp * 100), 1) : 0,
+                ];
+            })->filter(fn ($c) => $c['expected'] > 0)->sortBy('percentage')->values();
+
+            return [
+                'month' => $date->format('F Y'),
+                'expected' => $expected,
+                'collected' => $collected,
+                'pending' => max(0, $expected - $collected),
+                'percentage' => $expected > 0 ? round(min(100, $collected / $expected * 100), 1) : 0,
+                'classes' => $classes,
+            ];
+        } catch (\Throwable $e) {
+            return null;
+        }
     }
 
     public function getTotalAbsentStudents($date)

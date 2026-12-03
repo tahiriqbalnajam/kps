@@ -1,327 +1,210 @@
 <template>
-  <div class="panel-group">
-    <!-- Header with animated gradient -->
-
-    <!-- Stats Cards with improved responsiveness -->
-    <el-row :gutter="16" class="stats-row">
-      <el-col :xs="24" :sm="12" :md="6" class="card-panel-col">
-        <div 
-          class="card-panel stats-card students-card"
-          @click="handleCardClick('students')"
-          :class="{ 'card-active': activeCard === 'students' }"
-        >
-          <div class="card-gradient"></div>
-          <div class="card-content">
-            <div class="card-icon">
-              <el-icon><User /></el-icon>
-            </div>
-            <div class="card-info">
-              <div class="card-title">Total Students</div>
-              <div class="card-number">
-                <span class="counter-animation">{{ animatedStudents }}</span>
-              </div>
-              <div class="card-trend">
-                <el-icon class="trend-icon"><TrendCharts /></el-icon>
-                <span>Active Learners</span>
-              </div>
-            </div>
-          </div>
+  <div class="dash" v-loading="loading && !loadedOnce">
+    <!-- Welcome banner -->
+    <div class="welcome">
+      <div class="welcome-text">
+        <h1>{{ greeting }}{{ firstName ? ', ' + firstName : '' }}</h1>
+        <p>{{ todayLabel }} · Here is how the school is doing today.</p>
+        <div class="chips">
+          <span class="chip"><el-icon><Warning /></el-icon>{{ data.total_absent_students || 0 }} students absent</span>
+          <span class="chip"><el-icon><Present /></el-icon>{{ birthdayCount }} birthdays</span>
+          <span class="chip"><el-icon><DocumentAdd /></el-icon>{{ data.newAdmissions || 0 }} admissions this month</span>
         </div>
-      </el-col>
-
-      <el-col :xs="24" :sm="12" :md="6" class="card-panel-col">
-        <div 
-          class="card-panel stats-card teachers-card"
-          @click="handleCardClick('teachers')"
-          :class="{ 'card-active': activeCard === 'teachers' }"
-        >
-          <div class="card-gradient"></div>
-          <div class="card-content">
-            <div class="card-icon">
-              <el-icon><Avatar /></el-icon>
-            </div>
-            <div class="card-info">
-              <div class="card-title">Total Teachers</div>
-              <div class="card-number">
-                <span class="counter-animation">{{ animatedTeachers }}</span>
-              </div>
-              <div class="card-trend">
-                <el-icon class="trend-icon"><Star /></el-icon>
-                <span>Educators</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </el-col>
-
-      <el-col :xs="24" :sm="12" :md="6" class="card-panel-col">
-        <div 
-          class="card-panel stats-card absent-students-card"
-          @click="handleCardClick('absent-students')"
-          :class="{ 'card-active': activeCard === 'absent-students' }"
-        >
-          <div class="card-gradient"></div>
-          <div class="card-content">
-            <div class="card-icon">
-              <el-icon><Warning /></el-icon>
-            </div>
-            <div class="card-info">
-              <div class="card-title">Absent Students</div>
-              <div class="card-number">
-                <span class="counter-animation">{{ animatedAbsentStudents }}</span>
-              </div>
-              <div class="card-trend">
-                <el-icon class="trend-icon"><Clock /></el-icon>
-                <span>Today</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </el-col>
-
-      <el-col :xs="24" :sm="12" :md="6" class="card-panel-col">
-        <div 
-          class="card-panel stats-card absent-teachers-card"
-          @click="handleCardClick('absent-teachers')"
-          :class="{ 'card-active': activeCard === 'absent-teachers' }"
-        >
-          <div class="card-gradient"></div>
-          <div class="card-content">
-            <div class="card-icon">
-              <el-icon><UserFilled /></el-icon>
-            </div>
-            <div class="card-info">
-              <div class="card-title">Absent Teachers</div>
-              <div class="card-number">
-                <el-tooltip placement="top" effect="dark">
-                  <template #content>
-                    <div class="teacher-tooltip">
-                      <div v-if="data.absent_teachers.length === 0" class="no-absences">
-                        No teacher absences today! 🎉
-                      </div>
-                      <div v-else>
-                        <div class="tooltip-title">Absent Teachers:</div>
-                        <div v-for="teacher in data.absent_teachers" :key="teacher" class="teacher-item">
-                          • {{ teacher }}
-                        </div>
-                      </div>
-                    </div>
-                  </template>
-                  <span class="counter-animation">{{ animatedAbsentTeachers }}</span>
-                </el-tooltip>
-              </div>
-              <div class="card-trend">
-                <el-icon class="trend-icon"><Clock /></el-icon>
-                <span>Today</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </el-col>
-    </el-row>
-    <!-- Information Cards -->
-    <el-row :gutter="16" class="info-row">
-      <el-col :xs="24" :sm="24" :md="12" :lg="8" class="card-panel-col">
-        <div class="info-card birthdays-card">
-          <div class="card-header">
-            <el-icon class="header-icon"><Present /></el-icon>
-            <h3 class="card-header-title">Today's Birthdays</h3>
-          </div>
-          
-          <div class="birthday-section">
-            <div class="section-title">
-              <el-icon><User /></el-icon>
-              Students ({{ data.student_birthdays?.length || 0 }})
-            </div>
-            <div class="birthday-list" v-if="data.student_birthdays?.length">
-              <el-scrollbar max-height="120px">
-                <div 
-                  v-for="student in data.student_birthdays" 
-                  :key="student.name"
-                  class="birthday-item student-birthday"
-                >
-                  <div class="birthday-avatar">
-                    <el-icon><UserFilled /></el-icon>
-                  </div>
-                  <div class="birthday-info">
-                    <div class="birthday-name">{{ student.name }}</div>
-                    <div class="birthday-details">
-                      {{ student.class }} • 
-                      {{ new Date().getFullYear() - new Date(student.dob).getFullYear() }} years
-                    </div>
-                  </div>
-                  <div class="birthday-icon">🎂</div>
-                </div>
-              </el-scrollbar>
-            </div>
-            <div v-else class="empty-state">
-              <el-icon><CircleCheck /></el-icon>
-              <span>No student birthdays today</span>
-            </div>
-          </div>
-
-          <el-divider />
-
-          <div class="birthday-section">
-            <div class="section-title">
-              <el-icon><Avatar /></el-icon>
-              Teachers ({{ data.teacher_birthdays?.length || 0 }})
-            </div>
-            <div class="birthday-list" v-if="data.teacher_birthdays?.length">
-              <el-scrollbar max-height="120px">
-                <div 
-                  v-for="teacher in data.teacher_birthdays" 
-                  :key="teacher.name"
-                  class="birthday-item teacher-birthday"
-                >
-                  <div class="birthday-avatar">
-                    <el-icon><Star /></el-icon>
-                  </div>
-                  <div class="birthday-info">
-                    <div class="birthday-name">{{ teacher.name }}</div>
-                    <div class="birthday-details">
-                      {{ teacher.subject }} • 
-                      {{ new Date().getFullYear() - new Date(teacher.dob).getFullYear() }} years
-                    </div>
-                  </div>
-                  <div class="birthday-icon">🎉</div>
-                </div>
-              </el-scrollbar>
-            </div>
-            <div v-else class="empty-state">
-              <el-icon><CircleCheck /></el-icon>
-              <span>No teacher birthdays today</span>
-            </div>
-          </div>
-        </div>
-      </el-col>
-
-      <el-col :xs="24" :sm="24" :md="12" :lg="8" class="card-panel-col">
-        <div class="info-card admissions-card">
-          <div class="card-header">
-            <el-icon class="header-icon"><Plus /></el-icon>
-            <h3 class="card-header-title">
-              New Admissions 
-              <el-tag type="success" size="small" round>{{ data.newAdmissions || 0 }}</el-tag>
-            </h3>
-          </div>
-          
-          <div class="admissions-content">
-            <div v-if="data.newAdmissionsPerClass?.length && data.newAdmissionsPerClass[0]?.length">
-              <div class="admissions-chart">
-                <div 
-                  v-for="admission in data.newAdmissionsPerClass[0]" 
-                  :key="admission.class_name"
-                  class="admission-bar"
-                >
-                  <div class="admission-info">
-                    <span class="class-name">{{ admission.class_name }}</span>
-                    <span class="class-count">{{ admission.count }}</span>
-                  </div>
-                  <div class="progress-bar">
-                    <div 
-                      class="progress-fill"
-                      :style="{ width: getAdmissionPercentage(admission.count) + '%' }"
-                    ></div>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div v-else class="empty-state">
-              <el-icon><DocumentAdd /></el-icon>
-              <span>No new admissions this period</span>
-            </div>
-          </div>
-        </div>
-      </el-col>
-
-      <el-col :xs="24" :sm="24" :md="24" :lg="8" class="card-panel-col">
-        <div class="info-card at-risk-card">
-          <div class="card-header">
-            <el-icon class="header-icon warning-icon"><WarningFilled /></el-icon>
-            <h3 class="card-header-title">At Risk Students</h3>
-          </div>
-          
-          <div class="at-risk-content">
-             <div v-if="data.at_risk_students?.length" class="at-risk-list">
-               <el-scrollbar max-height="320px">
-                  <div v-for="(student, index) in data.at_risk_students" :key="index" class="at-risk-item">
-                     <div class="student-left">
-                       <div class="student-avatar" :class="student.type">
-                          <span class="avatar-text">{{ student.name.charAt(0) }}</span>
-                       </div>
-                       <div class="student-info">
-                          <div class="student-name">{{ student.name }}</div>
-                          <div class="student-meta">
-                            <span class="student-class">{{ student.class }}</span>
-                            <span v-if="student.parent_phone" class="phone-number">
-                              <el-icon><Phone /></el-icon> {{ student.parent_phone }}
-                            </span>
-                          </div>
-                       </div>
-                     </div>
-                     <div class="risk-badge">
-                        <el-tag :type="student.type" size="small" effect="dark">{{ student.reason }}</el-tag>
-                     </div>
-                  </div>
-               </el-scrollbar>
-             </div>
-             <div v-else class="empty-state">
-                <el-icon class="success-icon"><CircleCheckFilled /></el-icon>
-                <span>No students at risk! 🎉</span>
-                <span class="sub-text">Attendance is looking good</span>
-             </div>
-          </div>
-        </div>
-      </el-col>
-    </el-row>
-
-    <!-- Quick Actions -->
-    <div class="quick-actions">
-      <h3 class="section-title">Quick Actions</h3>
-      <el-row :gutter="12">
-        <el-col :xs="12" :sm="8" :md="6" :lg="4">
-          <el-button 
-            type="primary" 
-            class="action-btn"
-            @click="navigateTo('/students')"
-          >
-            <el-icon><User /></el-icon>
-            <span>View Students</span>
-          </el-button>
-        </el-col>
-        <el-col :xs="12" :sm="8" :md="6" :lg="4">
-          <el-button 
-            type="success" 
-            class="action-btn"
-            @click="navigateTo('/teachers')"
-          >
-            <el-icon><Avatar /></el-icon>
-            <span>View Teachers</span>
-          </el-button>
-        </el-col>
-        <el-col :xs="12" :sm="8" :md="6" :lg="4">
-          <el-button 
-            type="warning" 
-            class="action-btn"
-            @click="navigateTo('/attendance')"
-          >
-            <el-icon><Clock /></el-icon>
-            <span>Attendance</span>
-          </el-button>
-        </el-col>
-        <el-col :xs="12" :sm="8" :md="6" :lg="4">
-          <el-button 
-            type="info" 
-            class="action-btn"
-            @click="navigateTo('/admissions')"
-          >
-            <el-icon><Plus /></el-icon>
-            <span>Admissions</span>
-          </el-button>
-        </el-col>
-      </el-row>
+      </div>
+      <div class="welcome-actions">
+        <el-button size="large" :icon="RefreshRight" circle class="ghost" title="Refresh" @click="refreshData" />
+        <el-button size="large" :icon="Plus" class="solid" @click="navigateTo('/students')">New admission</el-button>
+      </div>
     </div>
+
+    <!-- Stat cards -->
+    <el-row :gutter="20">
+      <el-col v-for="card in statCards" :key="card.key" :xs="24" :sm="12" :lg="6" class="col-gap">
+        <el-card shadow="never" class="stat-card" :style="{ '--c': 'var(--c-' + card.color + ')' }" @click="handleCardClick(card.key)">
+          <div class="stat">
+            <div class="stat-icon"><el-icon><component :is="card.icon" /></el-icon></div>
+            <div class="stat-body">
+              <div class="stat-label">{{ card.label }}</div>
+              <el-tooltip v-if="card.key === 'absent-teachers'" placement="top" :disabled="!data.absent_teachers?.length">
+                <template #content>
+                  <div class="teacher-tooltip">
+                    <div v-for="t in data.absent_teachers" :key="t">{{ t }}</div>
+                  </div>
+                </template>
+                <div class="stat-value">{{ card.value }}</div>
+              </el-tooltip>
+              <div v-else class="stat-value">{{ card.value }}</div>
+              <div class="stat-sub"><b>{{ card.subStrong }}</b> {{ card.sub }}</div>
+            </div>
+          </div>
+        </el-card>
+      </el-col>
+    </el-row>
+
+    <!-- Attendance + fee -->
+    <el-row :gutter="20">
+      <el-col :xs="24" :lg="16" class="col-gap">
+        <el-card shadow="never" class="section-card fill">
+          <template #header>
+            <div class="card-head">
+              <span class="ttl"><span class="title-icon" style="--c: var(--c-blue)"><el-icon><TrendCharts /></el-icon></span>Student attendance</span>
+              <span class="muted">Last {{ trend.length || 14 }} school days</span>
+            </div>
+          </template>
+          <div v-if="trend.length > 1" class="chart">
+            <svg :viewBox="`0 0 ${chart.W} ${chart.H}`" role="img" aria-label="Daily student attendance percentage">
+              <defs>
+                <linearGradient id="attLine" x1="0" x2="1"><stop offset="0" stop-color="var(--c-blue)" /><stop offset=".6" stop-color="var(--c-violet)" /><stop offset="1" stop-color="var(--c-pink)" /></linearGradient>
+                <linearGradient id="attArea" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--c-violet)" stop-opacity=".22" /><stop offset="1" stop-color="var(--c-blue)" stop-opacity="0" /></linearGradient>
+              </defs>
+              <g v-for="g in chart.grid" :key="g.v">
+                <line class="grid" :x1="chart.L" :x2="chart.W - chart.R" :y1="g.y" :y2="g.y" />
+                <text class="ax" :x="chart.L - 8" :y="g.y + 4" text-anchor="end">{{ g.v }}%</text>
+              </g>
+              <text v-for="l in chart.xLabels" :key="l.i" class="ax" :x="l.x" :y="chart.H - 6" :text-anchor="l.anchor">{{ l.t }}</text>
+              <path class="area" :d="chart.area" />
+              <polyline class="ln" :points="chart.points" />
+              <g v-for="p in chart.dots" :key="p.i">
+                <circle class="pt" :cx="p.x" :cy="p.y" r="3.5" />
+                <title>{{ p.label }}: {{ p.v }}%</title>
+              </g>
+              <text class="end-label" :x="chart.last.x - 6" :y="chart.last.y - 10" text-anchor="end">{{ chart.last.v }}%</text>
+            </svg>
+          </div>
+          <div v-else class="empty-state"><el-icon><TrendCharts /></el-icon><span>Attendance trend appears once attendance is marked on a few days</span></div>
+        </el-card>
+      </el-col>
+      <el-col :xs="24" :lg="8" class="col-gap">
+        <el-card shadow="never" class="section-card fill">
+          <template #header>
+            <div class="card-head">
+              <span class="ttl"><span class="title-icon" style="--c: var(--c-green)"><el-icon><Money /></el-icon></span>Fee collection</span>
+              <span class="muted">{{ fee?.month }}</span>
+            </div>
+          </template>
+          <template v-if="fee && fee.expected > 0">
+            <div class="fee-big">Rs {{ money(fee.collected) }}</div>
+            <div class="muted">collected of Rs {{ money(fee.expected) }} · Rs {{ money(fee.pending) }} pending</div>
+            <el-progress class="fee-main" :percentage="fee.percentage" :stroke-width="10" />
+            <div class="fee-list">
+              <div v-for="(c, i) in fee.classes.slice(0, 5)" :key="c.class_name" class="fee-item" :style="{ '--c': 'var(--c-' + palette[i % palette.length] + ')' }">
+                <div class="top"><span><i class="dot"></i>{{ c.class_name }}</span><b>{{ c.percentage }}%</b></div>
+                <el-progress :percentage="c.percentage" :show-text="false" :stroke-width="6" />
+              </div>
+            </div>
+            <div class="muted small" v-if="fee.classes.length > 5">Showing the 5 classes with the lowest collection</div>
+          </template>
+          <div v-else class="empty-state"><el-icon><Money /></el-icon><span>No fee data for this month yet</span></div>
+        </el-card>
+      </el-col>
+    </el-row>
+
+    <!-- At-risk + today -->
+    <el-row :gutter="20">
+      <el-col :xs="24" :lg="16" class="col-gap">
+        <el-card shadow="never" class="section-card fill">
+          <template #header>
+            <div class="card-head">
+              <span class="ttl"><span class="title-icon" style="--c: var(--c-rose)"><el-icon><WarningFilled /></el-icon></span>Students needing attention</span>
+              <el-tag v-if="data.at_risk_students?.length" type="danger" round>{{ data.at_risk_students.length }}</el-tag>
+            </div>
+          </template>
+          <el-table v-if="data.at_risk_students?.length" :data="data.at_risk_students" max-height="340" style="width: 100%">
+            <el-table-column label="Student" min-width="170">
+              <template #default="{ row }">
+                <div class="name-cell">
+                  <el-avatar :size="30" :class="'av-' + row.type">{{ row.name?.charAt(0) }}</el-avatar>
+                  <span>{{ row.name }}</span>
+                </div>
+              </template>
+            </el-table-column>
+            <el-table-column prop="class" label="Class" width="120" />
+            <el-table-column label="Parent phone" min-width="140">
+              <template #default="{ row }"><span class="num">{{ row.parent_phone }}</span></template>
+            </el-table-column>
+            <el-table-column label="Reason" min-width="190">
+              <template #default="{ row }"><el-tag :type="row.type" effect="light">{{ row.reason }}</el-tag></template>
+            </el-table-column>
+          </el-table>
+          <div v-else class="empty-state good"><el-icon><CircleCheckFilled /></el-icon><span>No students at risk. Attendance is looking good.</span></div>
+        </el-card>
+      </el-col>
+      <el-col :xs="24" :lg="8" class="col-gap">
+        <el-card shadow="never" class="section-card fill">
+          <template #header>
+            <div class="card-head">
+              <span class="ttl"><span class="title-icon" style="--c: var(--c-amber)"><el-icon><Sunny /></el-icon></span>Today</span>
+            </div>
+          </template>
+          <div class="today-item" style="--c: var(--c-pink)">
+            <span class="today-icon"><el-icon><Avatar /></el-icon></span>
+            <div class="grow">
+              <div class="t">{{ data.total_absent_teachers || 0 }} teachers absent</div>
+              <div class="s">{{ data.absent_teachers?.length ? data.absent_teachers.slice(0, 3).join(', ') + (data.absent_teachers.length > 3 ? ' and ' + (data.absent_teachers.length - 3) + ' more' : '') : 'Everyone is in today' }}</div>
+            </div>
+          </div>
+          <div class="today-item" style="--c: var(--c-blue)">
+            <span class="today-icon"><el-icon><Present /></el-icon></span>
+            <div class="grow">
+              <div class="t">{{ data.student_birthdays?.length || 0 }} student birthdays</div>
+              <div class="s">{{ data.student_birthdays?.length ? data.student_birthdays.map(b => b.name + ' (' + b.class + ')').join(', ') : 'None today' }}</div>
+            </div>
+          </div>
+          <div class="today-item" style="--c: var(--c-violet)">
+            <span class="today-icon"><el-icon><Star /></el-icon></span>
+            <div class="grow">
+              <div class="t">{{ data.teacher_birthdays?.length || 0 }} teacher birthdays</div>
+              <div class="s">{{ data.teacher_birthdays?.length ? data.teacher_birthdays.map(b => b.name).join(', ') : 'None today' }}</div>
+            </div>
+          </div>
+          <div class="today-item" style="--c: var(--c-green)">
+            <span class="today-icon"><el-icon><DocumentAdd /></el-icon></span>
+            <div class="grow">
+              <div class="t">{{ data.newAdmissions || 0 }} new admissions</div>
+              <div class="s">This month</div>
+            </div>
+          </div>
+        </el-card>
+      </el-col>
+    </el-row>
+
+    <!-- Admissions + quick actions -->
+    <el-row :gutter="20">
+      <el-col :xs="24" :lg="10" class="col-gap">
+        <el-card shadow="never" class="section-card fill">
+          <template #header>
+            <div class="card-head">
+              <span class="ttl"><span class="title-icon" style="--c: var(--c-sky)"><el-icon><School /></el-icon></span>New admissions by class</span>
+              <el-tag type="success" round>{{ data.newAdmissions || 0 }}</el-tag>
+            </div>
+          </template>
+          <div v-if="admissions.length" class="adm">
+            <div v-for="(a, i) in admissions" :key="a.class_name" class="adm-row" :style="{ '--c': 'var(--c-' + palette[i % palette.length] + ')' }">
+              <span class="adm-name">{{ a.class_name }}</span>
+              <div class="adm-track"><div class="adm-bar" :style="{ width: getAdmissionPercentage(a.count) + '%' }"></div></div>
+              <b>{{ a.count }}</b>
+            </div>
+          </div>
+          <div v-else class="empty-state"><el-icon><DocumentAdd /></el-icon><span>No new admissions this month</span></div>
+        </el-card>
+      </el-col>
+      <el-col :xs="24" :lg="14" class="col-gap">
+        <el-card shadow="never" class="section-card fill">
+          <template #header>
+            <div class="card-head">
+              <span class="ttl"><span class="title-icon" style="--c: var(--c-indigo)"><el-icon><Promotion /></el-icon></span>Quick actions</span>
+            </div>
+          </template>
+          <div class="quick">
+            <button v-for="q in quickActions" :key="q.label" type="button" class="qa" :style="{ '--c': 'var(--c-' + q.color + ')' }" @click="navigateTo(q.to)">
+              <span class="qa-icon"><el-icon><component :is="q.icon" /></el-icon></span>
+              <b>{{ q.label }}</b>
+              <span>{{ q.hint }}</span>
+            </button>
+          </div>
+        </el-card>
+      </el-col>
+    </el-row>
   </div>
 </template>
 
@@ -329,11 +212,13 @@
 import Resource from '@/api/resource';
 import { ref, computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
-import { 
-  User, Avatar, Warning, UserFilled, School, RefreshRight, 
-  TrendCharts, Star, Clock, Present, CircleCheck, Plus, 
-  DocumentAdd, WarningFilled, CircleCheckFilled, Phone
+import {
+  User, Avatar, Warning, UserFilled, School, RefreshRight,
+  TrendCharts, Star, Clock, Present, CircleCheck, Plus,
+  DocumentAdd, WarningFilled, CircleCheckFilled, Phone,
+  Money, Sunny, Promotion, Calendar, Wallet, EditPen, Bell, Postcard
 } from '@element-plus/icons-vue';
+import { userStore } from '@/store/user';
 
 const router = useRouter();
 let dashRes = new Resource('dashboard');
@@ -349,7 +234,74 @@ const data = ref({
   teacher_birthdays: [], 
   newAdmissionsPerClass: [], 
   newAdmissions: 0,
-  at_risk_students: []
+  at_risk_students: [],
+  attendance_trend: [],
+  fee_summary: null
+});
+const loadedOnce = ref(false);
+const useUserStore = userStore();
+const palette = ['blue', 'violet', 'teal', 'orange', 'pink', 'sky', 'green', 'indigo'];
+
+const greeting = computed(() => {
+  const h = new Date().getHours();
+  return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+});
+const firstName = computed(() => (useUserStore.name || '').split(' ')[0]);
+const todayLabel = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const birthdayCount = computed(() => (data.value.student_birthdays?.length || 0) + (data.value.teacher_birthdays?.length || 0));
+const money = (n) => Math.round(Number(n) || 0).toLocaleString('en-US');
+const fee = computed(() => data.value.fee_summary);
+const trend = computed(() => Array.isArray(data.value.attendance_trend) ? data.value.attendance_trend : []);
+// newAdmissionsPerClass comes back keyed by class id; normalise to a sorted list
+const admissions = computed(() => {
+  const raw = data.value.newAdmissionsPerClass;
+  const list = Array.isArray(raw) ? (Array.isArray(raw[0]) ? raw[0] : raw) : Object.values(raw || {});
+  return [...list].sort((a, b) => b.count - a.count);
+});
+
+const statCards = computed(() => {
+  const d = data.value;
+  const total = d.total_students || 0;
+  const absentPct = total ? ((d.total_absent_students || 0) / total * 100).toFixed(1) + '%' : '0%';
+  return [
+    { key: 'students', label: 'Total students', value: animatedStudents.value.toLocaleString(), subStrong: '+' + (d.newAdmissions || 0), sub: 'admitted this month', icon: User, color: 'blue' },
+    { key: 'teachers', label: 'Teachers', value: animatedTeachers.value.toLocaleString(), subStrong: Math.max(0, (d.total_teachers || 0) - (d.total_absent_teachers || 0)), sub: 'present today', icon: Postcard, color: 'violet' },
+    { key: 'absent-students', label: 'Absent students', value: animatedAbsentStudents.value.toLocaleString(), subStrong: absentPct, sub: 'of enrolled', icon: Warning, color: 'orange' },
+    { key: 'absent-teachers', label: 'Absent teachers', value: animatedAbsentTeachers.value.toLocaleString(), subStrong: 'Today', sub: 'hover for names', icon: UserFilled, color: 'pink' }
+  ];
+});
+
+const quickActions = [
+  { label: 'Students', hint: 'View and manage', icon: User, color: 'blue', to: '/students' },
+  { label: 'Teachers', hint: 'Staff list', icon: Avatar, color: 'violet', to: '/teachers' },
+  { label: 'Attendance', hint: 'Mark and review', icon: Calendar, color: 'teal', to: '/attendance' },
+  { label: 'Fee', hint: 'Collect and track', icon: Wallet, color: 'green', to: '/finance' },
+  { label: 'Exams', hint: 'Results and tests', icon: EditPen, color: 'pink', to: '/assessments' },
+  { label: 'Announcements', hint: 'Notify parents', icon: Bell, color: 'orange', to: '/communication' }
+];
+
+// Attendance chart geometry (one linear scale; y range snaps to 5% steps)
+const chart = computed(() => {
+  const W = 640, H = 240, L = 44, R = 16, T = 18, B = 26;
+  const pts = trend.value;
+  const vals = pts.map(p => Number(p.percentage) || 0);
+  const lo = Math.max(0, Math.floor((Math.min(...vals, 100) - 3) / 5) * 5);
+  const hi = 100;
+  const x = (i) => L + (pts.length > 1 ? i * (W - L - R) / (pts.length - 1) : 0);
+  const y = (v) => T + (hi - v) * (H - T - B) / ((hi - lo) || 1);
+  const steps = 4;
+  const grid = Array.from({ length: steps + 1 }, (_, k) => {
+    const v = +(lo + (hi - lo) * k / steps).toFixed(1);
+    return { v, y: y(v) };
+  });
+  const fmt = (d) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  const labelIdx = pts.length > 1 ? [...new Set([0, Math.round((pts.length - 1) / 3), Math.round(2 * (pts.length - 1) / 3), pts.length - 1])] : [0];
+  const xLabels = labelIdx.map(i => ({ i, t: pts[i] ? fmt(pts[i].date) : '', x: x(i), anchor: i === 0 ? 'start' : i === pts.length - 1 ? 'end' : 'middle' }));
+  const dots = pts.map((p, i) => ({ i, x: x(i), y: y(vals[i]), v: vals[i], label: fmt(p.date) }));
+  const points = dots.map(d => d.x + ',' + d.y).join(' ');
+  const area = dots.length ? `M${dots[0].x},${y(lo)} L` + dots.map(d => d.x + ',' + d.y).join(' L') + ` L${dots[dots.length - 1].x},${y(lo)} Z` : '';
+  const last = dots[dots.length - 1] || { x: 0, y: 0, v: 0 };
+  return { W, H, L, R, grid, xLabels, dots, points, area, last };
 });
 
 const loading = ref(false);
@@ -400,7 +352,8 @@ const getData = async () => {
 const refreshData = async () => {
   const result = await getData();
   if (result) {
-    data.value = result;
+    data.value = Object.assign({ attendance_trend: [], fee_summary: null }, result);
+    loadedOnce.value = true;
     
     // Trigger counter animations
     animateCounter(animatedStudents, result.total_students || 0);
@@ -433,7 +386,7 @@ const navigateTo = (path) => {
 };
 
 const getAdmissionPercentage = (count) => {
-  const maxCount = Math.max(...(data.value.newAdmissionsPerClass[0]?.map(item => item.count) || [1]));
+  const maxCount = Math.max(1, ...admissions.value.map(item => item.count));
   return (count / maxCount) * 100;
 };
 
@@ -450,701 +403,465 @@ const handleSetLineChartData = (type) => {
 </script>
 
 <style lang="scss" scoped>
-.panel-group {
-  padding: 20px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  border-radius: 15px;
-  min-height: 100vh;
-  
-  // Dashboard Header
-  .dashboard-header {
+.dash {
+  .col-gap {
+    margin-bottom: 20px;
+  }
+
+  // Cards lift and pick up their colour on hover
+  .el-card {
+    transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+
+    &:hover {
+      transform: translateY(-3px);
+      border-color: color-mix(in srgb, var(--c, var(--el-color-primary)) 35%, transparent);
+      box-shadow: 0 10px 24px -10px color-mix(in srgb, var(--c, var(--el-color-primary)) 45%, transparent);
+    }
+  }
+
+  .fill {
+    height: 100%;
+  }
+
+  .muted {
+    color: var(--el-text-color-secondary);
+    font-size: 13px;
+    font-weight: 400;
+
+    &.small {
+      font-size: 12px;
+      margin-top: 12px;
+    }
+  }
+}
+
+// ── Welcome banner
+.welcome {
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px;
+  padding: 24px 28px;
+  margin-bottom: 20px;
+  color: #fff;
+  background: var(--brand-gradient);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+
+  &::after,
+  &::before {
+    content: '';
+    position: absolute;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .12);
+    pointer-events: none;
+  }
+
+  &::after {
+    right: -60px;
+    top: -90px;
+    width: 280px;
+    height: 280px;
+  }
+
+  &::before {
+    right: 160px;
+    bottom: -120px;
+    width: 220px;
+    height: 220px;
+    background: rgba(255, 255, 255, .08);
+  }
+
+  .welcome-text {
+    position: relative;
+    z-index: 1;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 600;
+  }
+
+  p {
+    margin: 6px 0 14px;
+    opacity: .92;
+    font-size: 13.5px;
+  }
+
+  .chips {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(255, 255, 255, .18);
+    border: 1px solid rgba(255, 255, 255, .28);
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    line-height: 1;
+  }
+
+  .welcome-actions {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    gap: 10px;
+  }
+
+  .solid {
+    --el-button-bg-color: #fff;
+    --el-button-border-color: #fff;
+    --el-button-text-color: #5b3fd6;
+    --el-button-hover-bg-color: #f3f0ff;
+    --el-button-hover-border-color: #f3f0ff;
+    --el-button-hover-text-color: #5b3fd6;
+    font-weight: 600;
+  }
+
+  .ghost {
+    --el-button-bg-color: rgba(255, 255, 255, .15);
+    --el-button-border-color: rgba(255, 255, 255, .35);
+    --el-button-text-color: #fff;
+    --el-button-hover-bg-color: rgba(255, 255, 255, .28);
+    --el-button-hover-border-color: rgba(255, 255, 255, .5);
+    --el-button-hover-text-color: #fff;
+  }
+}
+
+// ── Stat cards
+.stat-card {
+  cursor: pointer;
+  border-top: 3px solid var(--c) !important;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--c) 11%, var(--el-bg-color)) 0%, var(--el-bg-color) 70%);
+
+  .stat {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .stat-icon {
+    width: 50px;
+    height: 50px;
+    border-radius: 12px;
+    display: grid;
+    place-items: center;
+    font-size: 23px;
+    background: var(--c);
+    color: #fff;
+    box-shadow: 0 6px 14px -6px var(--c);
+    transition: transform .25s ease;
+    flex: none;
+  }
+
+  &:hover .stat-icon {
+    transform: scale(1.1) rotate(-4deg);
+  }
+
+  .stat-label {
+    color: var(--el-text-color-secondary);
+    font-size: 13px;
+  }
+
+  .stat-value {
+    font-size: 26px;
+    font-weight: 600;
+    margin-top: 2px;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+  }
+
+  .stat-sub {
+    font-size: 12px;
+    color: var(--el-text-color-secondary);
+    margin-top: 2px;
+
+    b {
+      color: var(--c);
+      font-weight: 600;
+    }
+  }
+}
+
+.teacher-tooltip {
+  line-height: 1.6;
+}
+
+// ── Section cards
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ttl {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+  font-size: 15px;
+  transition: color .2s;
+}
+
+.section-card:hover .title-icon {
+  background: var(--c);
+  color: #fff;
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 32px 12px;
+  color: var(--el-text-color-secondary);
+  text-align: center;
+  font-size: 13px;
+
+  .el-icon {
+    font-size: 30px;
+    color: var(--el-text-color-placeholder);
+  }
+
+  &.good .el-icon {
+    color: var(--c-green);
+  }
+}
+
+// ── Chart
+.chart svg {
+  width: 100%;
+  height: auto;
+  display: block;
+
+  .grid { stroke: var(--el-border-color-lighter); }
+  .ax { fill: var(--el-text-color-secondary); font-size: 11px; font-family: var(--el-font-family); }
+  .area { fill: url(#attArea); }
+  .ln { fill: none; stroke: url(#attLine); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+  .pt { fill: var(--el-bg-color); stroke: var(--c-violet); stroke-width: 2; }
+  .end-label { fill: var(--el-text-color-primary); font-size: 12px; font-weight: 600; font-family: var(--el-font-family); }
+}
+
+// ── Fee
+.fee-big {
+  font-size: 26px;
+  font-weight: 600;
+  color: var(--c-green);
+  font-variant-numeric: tabular-nums;
+}
+
+.fee-main {
+  margin-top: 14px;
+
+  :deep(.el-progress-bar__inner) {
+    background: linear-gradient(90deg, var(--c-green), var(--c-teal));
+  }
+
+  :deep(.el-progress__text) {
+    color: var(--c-green);
+    font-weight: 600;
+  }
+}
+
+.fee-list {
+  margin-top: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.fee-item {
+  .top {
     display: flex;
     justify-content: space-between;
-    align-items: center;
-    margin-bottom: 30px;
-    background: rgba(255, 255, 255, 0.1);
-    backdrop-filter: blur(10px);
-    padding: 20px 25px;
-    border-radius: 15px;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    
-    .dashboard-title {
-      color: white;
-      margin: 0;
-      font-size: 28px;
+    font-size: 13px;
+    margin-bottom: 6px;
+
+    b {
+      color: var(--c);
       font-weight: 600;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      
-      .title-icon {
-        font-size: 32px;
-        color: #ffd700;
-      }
-    }
-    
-    .refresh-controls {
-      .el-button {
-        background: rgba(255, 255, 255, 0.2);
-        border: 1px solid rgba(255, 255, 255, 0.3);
-        color: white;
-        
-        &:hover {
-          background: rgba(255, 255, 255, 0.3);
-          transform: rotate(180deg);
-          transition: all 0.3s ease;
-        }
-      }
+      font-variant-numeric: tabular-nums;
     }
   }
 
-  // Stats Cards Row
-  .stats-row {
-    margin-bottom: 30px;
+  .dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--c);
+    margin-right: 8px;
   }
 
-  .card-panel-col {
-    margin-bottom: 20px;
-    
-    &:last-child {
-      margin-bottom: 0;
-    }
+  :deep(.el-progress-bar__inner) {
+    background: var(--c);
+  }
+}
+
+// ── At-risk table
+.name-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  .el-avatar {
+    color: #fff;
+    font-weight: 600;
+    background: var(--c-blue);
+    flex: none;
   }
 
-  // Stats Cards
-  .stats-card {
-    position: relative;
+  .av-danger { background: var(--c-rose); }
+  .av-warning { background: var(--c-amber); }
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+// ── Today list
+.today-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--el-border-color-lighter);
+  transition: padding-left .2s;
+
+  &:first-child { padding-top: 0; }
+  &:last-child { border-bottom: 0; padding-bottom: 0; }
+  &:hover { padding-left: 6px; }
+
+  .today-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-size: 17px;
+    flex: none;
+    background: color-mix(in srgb, var(--c) 14%, transparent);
+    color: var(--c);
+  }
+
+  .grow { flex: 1; min-width: 0; }
+  .t { font-weight: 500; font-size: 14px; }
+  .s { font-size: 12px; color: var(--el-text-color-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+
+// ── Admissions bars
+.adm {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.adm-row {
+  display: grid;
+  grid-template-columns: 110px 1fr 28px;
+  gap: 12px;
+  align-items: center;
+  font-size: 13px;
+
+  .adm-name {
+    color: var(--el-text-color-regular);
     overflow: hidden;
-    border-radius: 20px;
-    padding: 0px 25px;
-    cursor: pointer;
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    border: none;
-    backdrop-filter: blur(10px);
-    
-    &:hover {
-      transform: translateY(-8px) scale(1.02);
-      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
-    }
-    
-    &.card-active {
-      transform: scale(1.05);
-      box-shadow: 0 15px 35px rgba(0, 0, 0, 0.3);
-    }
-    
-    .card-gradient {
-      position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      opacity: 0.9;
-      z-index: 1;
-    }
-    
-    .card-content {
-      position: relative;
-      z-index: 2;
-      padding: 12px 20px;
-      display: flex;
-      align-items: center;
-      height: 85px;
-      
-      .card-icon {
-        font-size: 32px;
-        color: rgba(255, 255, 255, 0.9);
-        margin-right: 15px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 48px;
-        height: 48px;
-        background: rgba(255, 255, 255, 0.2);
-        border-radius: 50%;
-        backdrop-filter: blur(5px);
-      }
-      
-      .card-info {
-        flex: 1;
-        color: white;
-        
-        .card-title {
-          font-size: 13px;
-          font-weight: 500;
-          margin-bottom: 2px;
-          opacity: 0.9;
-          text-transform: uppercase;
-          letter-spacing: 0.5px;
-        }
-        
-        .card-number {
-          font-size: 26px;
-          font-weight: 700;
-          margin-bottom: 2px;
-          text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
-        }
-        
-        .card-trend {
-          display: flex;
-          align-items: center;
-          gap: 6px;
-          font-size: 11px;
-          opacity: 0.8;
-          
-          .trend-icon {
-            font-size: 12px;
-          }
-        }
-      }
-    }
-    
-    // Individual card colors
-    &.students-card .card-gradient {
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    }
-    
-    &.teachers-card .card-gradient {
-      background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
-    }
-    
-    &.absent-students-card .card-gradient {
-      background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
-    }
-    
-    &.absent-teachers-card .card-gradient {
-      background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
-    }
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
-  // Info Cards Row
-  .info-row {
-    margin-bottom: 30px;
+  .adm-track {
+    height: 8px;
+    border-radius: 4px;
+    background: var(--el-fill-color-light);
+    overflow: hidden;
   }
 
-  .info-card {
-    background: rgba(255, 255, 255, 0.95);
-    backdrop-filter: blur(10px);
-    border-radius: 20px;
-    padding: 25px;
-    border: 1px solid rgba(255, 255, 255, 0.3);
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+  .adm-bar {
     height: 100%;
-    min-height: 400px;
-    
-    .card-header {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 20px;
-      padding-bottom: 15px;
-      border-bottom: 2px solid #f0f0f0;
-      
-      .header-icon {
-        font-size: 24px;
-        color: #667eea;
-      }
-      
-      .card-header-title {
-        margin: 0;
-        font-size: 18px;
-        font-weight: 600;
-        color: #333;
-        display: flex;
-        align-items: center;
-        gap: 10px;
-      }
-    }
+    border-radius: 4px;
+    background: var(--c);
+    transition: width .6s ease;
   }
 
-  // Birthday Card Styles
-  .birthdays-card {
-    .birthday-section {
-      margin-bottom: 20px;
-      
-      .section-title {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        font-weight: 600;
-        color: #555;
-        margin-bottom: 15px;
-        font-size: 14px;
-      }
-      
-      .birthday-list {
-        .birthday-item {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-          padding: 12px;
-          margin-bottom: 8px;
-          background: linear-gradient(135deg, #f6f9fc 0%, #ffffff 100%);
-          border-radius: 12px;
-          border: 1px solid #e8f0fe;
-          transition: all 0.2s ease;
-          
-          &:hover {
-            transform: translateX(5px);
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-          }
-          
-          &.student-birthday {
-            border-left: 4px solid #667eea;
-          }
-          
-          &.teacher-birthday {
-            border-left: 4px solid #f093fb;
-          }
-          
-          .birthday-avatar {
-            width: 40px;
-            height: 40px;
-            border-radius: 50%;
-            background: linear-gradient(135deg, #667eea, #764ba2);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: white;
-            font-size: 18px;
-          }
-          
-          .birthday-info {
-            flex: 1;
-            
-            .birthday-name {
-              font-weight: 600;
-              color: #333;
-              margin-bottom: 4px;
-            }
-            
-            .birthday-details {
-              font-size: 12px;
-              color: #666;
-            }
-          }
-          
-          .birthday-icon {
-            font-size: 20px;
-          }
-        }
-      }
-    }
-  }
-
-  // Admissions Card Styles
-  .admissions-card {
-    .admissions-content {
-      .admissions-chart {
-        .admission-bar {
-          margin-bottom: 15px;
-          
-          .admission-info {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 6px;
-            
-            .class-name {
-              font-weight: 600;
-              color: #333;
-            }
-            
-            .class-count {
-              background: linear-gradient(135deg, #667eea, #764ba2);
-              color: white;
-              padding: 4px 12px;
-              border-radius: 15px;
-              font-size: 12px;
-              font-weight: 600;
-            }
-          }
-          
-          .progress-bar {
-            height: 8px;
-            background: #f0f0f0;
-            border-radius: 4px;
-            overflow: hidden;
-            
-            .progress-fill {
-              height: 100%;
-              background: linear-gradient(90deg, #667eea, #764ba2);
-              border-radius: 4px;
-              transition: width 0.8s ease;
-            }
-          }
-        }
-      }
-    }
-  }
-
-  // Empty State
-  .empty-state {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 40px 20px;
-    color: #999;
-    
-    .el-icon {
-      font-size: 48px;
-      margin-bottom: 12px;
-      color: #ccc;
-    }
-    
-    span {
-      font-size: 14px;
-    }
-  }
-
-  // Quick Actions
-  .quick-actions {
-    background: rgba(255, 255, 255, 0.1);
-    backdrop-filter: blur(10px);
-    border-radius: 20px;
-    padding: 25px;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    margin-top: 60px;
-    
-    .section-title {
-      color: white;
-      margin: 0 0 20px 0;
-      font-size: 20px;
-      font-weight: 600;
-    }
-    
-    .action-btn {
-      width: 100%;
-      height: 60px;
-      border-radius: 15px;
-      font-weight: 600;
-      transition: all 0.3s ease;
-      border: none;
-      
-      &:hover {
-        transform: translateY(-3px);
-        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
-      }
-      
-      span {
-        margin-left: 8px;
-      }
-    }
-  }
-
-  // Tooltip Styles
-  .teacher-tooltip {
-    .tooltip-title {
-      font-weight: 600;
-      margin-bottom: 8px;
-      color: #333;
-    }
-    
-    .teacher-item {
-      padding: 2px 0;
-      color: #666;
-    }
-    
-    .no-absences {
-      color: #67c23a;
-      font-weight: 600;
-    }
-  }
-
-  // Responsive Design
-  @media (max-width: 1024px) {
-    .info-row {
-      .card-panel-col {
-        margin-bottom: 30px;
-      }
-    }
-    
-    .quick-actions {
-      margin-top: 35px;
-    }
-  }
-  
-  @media (max-width: 768px) {
-    padding: 15px;
-    
-    .dashboard-header {
-      flex-direction: column;
-      gap: 15px;
-      text-align: center;
-      
-      .dashboard-title {
-        font-size: 24px;
-      }
-    }
-    
-    .stats-card .card-content {
-      padding: 20px;
-      height: 100px;
-      
-      .card-icon {
-        width: 50px;
-        height: 50px;
-        font-size: 24px;
-        margin-right: 15px;
-      }
-      
-      .card-info .card-number {
-        font-size: 24px;
-      }
-    }
-    
-    // Fix overlapping info cards
-    .info-row {
-      .card-panel-col {
-        margin-bottom: 25px;
-      }
-    }
-    
-    .info-card {
-      padding: 20px;
-      min-height: auto;
-      margin-bottom: 20px;
-    }
-    
-    .quick-actions {
-      margin-top: 40px;
-      
-      .action-btn {
-        height: 50px;
-        margin-bottom: 10px;
-      }
-    }
-  }
-
-  @media (max-width: 480px) {
-    .stats-card .card-content {
-      flex-direction: column;
-      text-align: center;
-      height: auto;
-      padding: 15px;
-      
-      .card-icon {
-        margin-right: 0;
-        margin-bottom: 10px;
-      }
-    }
-    
-    // Enhanced mobile responsive for info cards
-    .info-row {
-      .card-panel-col {
-        margin-bottom: 30px;
-      }
-    }
-    
-    .info-card {
-      padding: 15px;
-      min-height: 350px;
-      
-      .card-header {
-        margin-bottom: 15px;
-        padding-bottom: 10px;
-        
-        .card-header-title {
-          font-size: 16px;
-        }
-      }
-    }
-    
-    // Birthday card mobile improvements
-    .birthdays-card {
-      .birthday-section {
-        margin-bottom: 15px;
-        
-        .birthday-list {
-          .birthday-item {
-            padding: 10px;
-            margin-bottom: 6px;
-            
-            .birthday-avatar {
-              width: 35px;
-              height: 35px;
-              font-size: 16px;
-            }
-            
-            .birthday-info {
-              .birthday-name {
-                font-size: 14px;
-              }
-              
-              .birthday-details {
-                font-size: 11px;
-              }
-            }
-          }
-        }
-      }
-    }
-    
-    // Admissions card mobile improvements
-    .admissions-card {
-      .admissions-content {
-        .admissions-chart {
-          .admission-bar {
-            margin-bottom: 12px;
-            
-            .admission-info {
-              .class-name {
-                font-size: 14px;
-              }
-              
-              .class-count {
-                padding: 3px 10px;
-                font-size: 11px;
-              }
-            }
-          }
-        }
-      }
-    }
-    
-    // Quick actions mobile improvements
-    .quick-actions {
-      margin-top: 60px;
-      padding: 20px 15px;
-      
-      .section-title {
-        font-size: 18px;
-        margin-bottom: 15px;
-      }
-      
-      .action-btn {
-        height: 45px;
-        font-size: 14px;
-        margin-bottom: 8px;
-      }
-    }
+  b {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
   }
 }
 
-// Animation Classes
-.counter-animation {
-  transition: all 0.3s ease;
+// ── Quick actions
+.quick {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
 }
 
-.fade-enter-active, .fade-leave-active {
-  transition: opacity 0.5s;
-}
+.qa {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 14px;
+  border: 1px solid var(--el-border-color-lighter);
+  background: var(--el-bg-color);
+  border-radius: 10px;
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+  color: var(--el-text-color-primary);
+  transition: border-color .2s, background .2s, transform .2s;
 
-.fade-enter, .fade-leave-to {
-  opacity: 0;
-}
+  &:hover {
+    border-color: var(--c);
+    background: color-mix(in srgb, var(--c) 7%, var(--el-bg-color));
+    transform: translateY(-2px);
 
-// At Risk Card Styles
-.at-risk-card {
-  .header-icon.warning-icon {
-    color: #F56C6C;
-  }
-  
-  .at-risk-list {
-    .at-risk-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 12px;
-      margin-bottom: 8px;
-      background: #fafafa;
-      border-radius: 12px;
-      border: 1px solid #f0f0f0;
-      transition: all 0.2s ease;
-      
-      &:hover {
-        transform: translateX(5px);
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-        background: #fff;
-      }
-      
-      .student-left {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        flex: 1;
-        min-width: 0;
-        
-        .student-avatar {
-          width: 40px;
-          height: 40px;
-          border-radius: 50%;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          color: white;
-          font-weight: bold;
-          font-size: 16px;
-          flex-shrink: 0;
-          
-          &.danger {
-            background: linear-gradient(135deg, #F56C6C 0%, #fab6b6 100%);
-            box-shadow: 0 4px 10px rgba(245, 108, 108, 0.3);
-          }
-          
-          &.warning {
-            background: linear-gradient(135deg, #E6A23C 0%, #f7c986 100%);
-            box-shadow: 0 4px 10px rgba(230, 162, 60, 0.3);
-          }
-        }
-        
-        .student-info {
-          flex: 1;
-          min-width: 0;
-          
-          .student-name {
-            font-weight: 600;
-            color: #333;
-            font-size: 14px;
-            margin-bottom: 2px;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-          }
-          
-          .student-meta {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            font-size: 12px;
-            color: #909399;
-            flex-wrap: wrap;
-            
-            .student-class {
-              background: #f4f4f5;
-              padding: 2px 6px;
-              border-radius: 4px;
-            }
-            
-            .phone-number {
-              display: flex;
-              align-items: center;
-              gap: 3px;
-              
-              .el-icon {
-                font-size: 10px;
-              }
-            }
-          }
-        }
-      }
-      
-      .risk-badge {
-        margin-left: 10px;
-        flex-shrink: 0;
-      }
+    .qa-icon {
+      background: var(--c);
+      color: #fff;
     }
   }
-  
-  .empty-state {
-    .success-icon {
-      color: #67C23A;
-    }
-    .sub-text {
-      font-size: 13px;
-      color: #909399;
-      margin-top: 5px;
-    }
+
+  .qa-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    display: grid;
+    place-items: center;
+    font-size: 17px;
+    background: color-mix(in srgb, var(--c) 14%, transparent);
+    color: var(--c);
+    transition: background .2s, color .2s;
+  }
+
+  b {
+    font-size: 13.5px;
+    font-weight: 600;
+  }
+
+  span:last-child {
+    font-size: 12px;
+    color: var(--el-text-color-secondary);
+  }
+}
+
+@media (max-width: 768px) {
+  .welcome {
+    padding: 20px;
+  }
+
+  .quick {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 </style>

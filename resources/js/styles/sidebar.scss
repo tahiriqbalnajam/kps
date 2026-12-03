@@ -1,19 +1,20 @@
+// Sidebar: white panel, each top-level item tinted by its own colour (--mc, set in SidebarItem.vue)
 #app {
 
   .main-container {
-    // 100vh (not 100%) — the parent chain has auto heights, so a percentage
-    // resolves to auto and the #eee background would end partway down the page
+    // 100vh (not 100%) — the parent chain has auto heights
     min-height: 100vh;
     transition: margin-left .28s;
     margin-left: $sideBarWidth;
     position: relative;
-    background: #eee;
+    background: var(--page-bg);
   }
 
   .sidebar-container {
     transition: width 0.28s;
     width: $sideBarWidth;
-    background-color: $menuBg;
+    background-color: var(--el-bg-color);
+    border-right: 1px solid var(--el-border-color-lighter);
     height: 100%;
     position: fixed;
     font-size: 0px;
@@ -23,7 +24,6 @@
     z-index: 1001;
     overflow: hidden;
 
-    // reset element-ui css
     .horizontal-collapse-transition {
       transition: 0s width ease-in-out, 0s padding-left ease-in-out, 0s padding-right ease-in-out;
     }
@@ -37,13 +37,7 @@
     }
 
     .el-scrollbar {
-      height: 100%;
-    }
-
-    &.has-logo {
-      .el-scrollbar {
-        height: calc(100% - 50px);
-      }
+      height: calc(100% - #{$navBarHeight});
     }
 
     .is-horizontal {
@@ -51,161 +45,115 @@
     }
 
     a {
-      display: inline-block;
+      display: block;
       width: 100%;
       overflow: hidden;
-    }
-
-    .svg-icon {
-      margin-right: 16px;
     }
 
     .el-menu {
       border: none;
       height: 100%;
       width: 100% !important;
-
-      // Indigo scheme (matches navbar / logo). Hover = solid indigo
-      // ($menuHover) with white text; active items get the indigo background
-      // from $menuActiveBG.
-      --el-menu-text-color: #475569;
-      --el-menu-hover-text-color: #ffffff;
-      --el-menu-active-color: #4f46e5;
-      --el-menu-hover-bg-color: #6366f1;
+      padding: 8px 0;
+      background: transparent;
+      --el-menu-bg-color: transparent;
+      --el-menu-text-color: #{$menuText};
+      --el-menu-item-height: 42px;
+      --el-menu-sub-item-height: 38px;
     }
 
-    // menu hover — solid indigo with white text/icons.
-    // Note: EP 2 renamed el-submenu → el-sub-menu (old spelling is a dead selector).
-    .submenu-title-noDropdown:hover,
-    .el-sub-menu__title:hover,
-    .el-menu--vertical .el-menu-item:hover {
-      background-color: $menuHover !important;
-      color: #fff;
+    .el-menu-item,
+    .el-sub-menu__title {
+      margin: 2px 10px;
+      border-radius: 8px;
+      font-size: 14px;
+      color: var(--el-text-color-regular);
+      transition: background .2s, color .2s;
+    }
 
-      .bi {
-        color: #fff !important; // icons are colored inline — force white on hover
+    .menu-icon {
+      color: var(--mc, var(--el-text-color-regular));
+      font-size: 18px;
+      width: 18px;
+      margin-right: 12px;
+      transition: transform .2s;
+    }
+
+    .el-menu-item:hover,
+    .el-sub-menu__title:hover {
+      background: color-mix(in srgb, var(--mc, var(--el-color-primary)) 8%, transparent) !important;
+      color: var(--el-text-color-primary);
+
+      .menu-icon {
+        transform: scale(1.08);
       }
     }
 
-    // Smooth icon colour animation (indigo ↔ white) on hover / active
-    .el-menu-item .bi,
-    .el-sub-menu__title .bi,
-    .el-menu-item .el-svg-icon,
-    .el-sub-menu__title .el-svg-icon {
-      transition: color 0.25s ease;
-    }
-    // Removed the old `.is-active > div { background: #e9e3e3 }` rule — in
-    // collapsed mode EP wraps items in a .el-menu-tooltip__trigger div, which
-    // that EP1-era selector painted gray over the indigo active fill.
-    .is-active {
-      color: $subMenuActiveText !important;
-      background-color: $menuActiveBG !important;
-    }
-    .is-active>.el-sub-menu__title {
-      color: $subMenuActiveText !important;
-      background-color: $menuActiveBG !important;
-
-      .bi {
-        color: #fff !important; // keep icon white on the indigo active fill
-      }
+    .el-menu-item.is-active {
+      background: color-mix(in srgb, var(--mc, var(--el-color-primary)) 14%, transparent) !important;
+      color: var(--mc, var(--el-color-primary)) !important;
+      font-weight: 600;
     }
 
-    & .nest-menu .el-submenu>.el-submenu__title,
-    & .el-submenu .el-menu-item {
-      min-width: $sideBarWidth !important;
-      background-color: $subMenuBg !important;
-      color: #cbd5e1;
+    .el-sub-menu.is-active > .el-sub-menu__title {
+      color: var(--mc, var(--el-color-primary));
+      font-weight: 600;
+    }
 
-      .bi,
-      .el-svg-icon {
-        // Lighter indigo so icons stay visible on the dark indigo panel
-        color: #a5b4fc !important;
-      }
+    // Nested items: indented with a thin guide line, no icons needed
+    .el-sub-menu .el-menu {
+      padding: 0;
+    }
 
-      &:hover {
-        background-color: $subMenuHover !important;
-        color: #fff;
+    .el-sub-menu .el-menu-item {
+      height: 38px;
+      line-height: 38px;
+      font-size: 13.5px;
+      margin-left: 22px;
+      padding-left: 22px !important;
+      border-radius: 0 8px 8px 0;
+      border-left: 1px solid var(--el-border-color-lighter);
 
-        .bi,
-        .el-svg-icon {
-          color: #c7d2fe !important;
-        }
+      .menu-icon {
+        font-size: 15px;
+        margin-right: 10px;
+        opacity: .8;
       }
 
       &.is-active {
-        background-color: $menuActiveBG !important;
-        color: #fff;
-
-        .bi,
-        .el-svg-icon {
-          color: #fff !important;
-        }
+        border-left: 2px solid var(--mc, var(--el-color-primary));
       }
     }
+
+    .el-sub-menu .el-sub-menu .el-sub-menu__title {
+      height: 38px;
+      line-height: 38px;
+      font-size: 13.5px;
+      margin-left: 22px;
+    }
   }
-  
-  li.el-menu-item.is-active i::before {
-    color: white;
-  }
-  .hideSidebar {
+
+  .closeSidebar {
+
     .sidebar-container {
-      width: 54px !important;
-    }
-
-    .main-container {
-      margin-left: 54px;
-    }
-
-    .svg-icon {
-      margin-right: 0px;
-    }
-
-    .submenu-title-noDropdown {
-      padding: 0 !important;
-      position: relative;
-
-      .el-tooltip {
+      .el-menu-item,
+      .el-sub-menu__title {
+        margin: 2px 8px;
         padding: 0 !important;
-
-        .svg-icon {
-          margin-left: 20px;
-        }
+        justify-content: center;
       }
-    }
 
-    .el-submenu {
-      overflow: hidden;
-
-      &>.el-submenu__title {
-        padding: 0 !important;
-
-        .svg-icon {
-          margin-left: 20px;
-        }
-
-        .el-submenu__icon-arrow {
-          display: none;
-        }
+      .menu-icon {
+        margin-right: 0;
       }
     }
 
     .el-menu--collapse {
-      .el-submenu {
-        &>.el-submenu__title {
-          &>span {
-            height: 0;
-            width: 0;
-            overflow: hidden;
-            visibility: hidden;
-            display: inline-block;
-          }
-        }
+      .el-sub-menu > .el-sub-menu__title > span,
+      .el-sub-menu > .el-sub-menu__title .el-sub-menu__icon-arrow {
+        display: none;
       }
     }
-  }
-
-  .el-menu--collapse .el-menu .el-submenu {
-    min-width: $sideBarWidth !important;
   }
 
   // mobile responsive
@@ -237,52 +185,41 @@
   }
 }
 
-// when menu collapsed
+// Collapsed-menu flyouts are teleported outside .sidebar-container
 .el-menu--vertical {
-  &>.el-menu {
-    .svg-icon {
-      margin-right: 16px;
-    }
+  .menu-icon {
+    margin-right: 10px;
+    font-size: 16px;
+    color: var(--el-color-primary);
   }
 
-  // The popup flyout is teleported outside .sidebar-container, so hover
-  // colors must be declared here too — same indigo fill + white text/icons
-  // as the main sidebar, otherwise the dark text becomes invisible.
-  .el-sub-menu__title,
-  .el-menu-item {
+  .el-menu-item,
+  .el-sub-menu__title {
+    border-radius: 6px;
+    margin: 2px 6px;
+
     &:hover {
-      // you can use $subMenuHover
-      background-color: $menuHover !important;
-      color: #fff;
-
-      .bi {
-        color: #fff !important; // icons are colored inline — force white on hover
-      }
+      background-color: var(--el-color-primary-light-9) !important;
+      color: var(--el-color-primary);
     }
   }
 
-  .el-menu-item .bi,
-  .el-sub-menu__title .bi,
-  .el-menu-item .el-svg-icon,
-  .el-sub-menu__title .el-svg-icon {
-    transition: color 0.25s ease;
+  .el-menu-item.is-active {
+    color: var(--el-color-primary);
+    background: var(--el-color-primary-light-9);
   }
 
-  // the scroll bar appears when the subMenu is too long
-  >.el-menu--popup {
+  > .el-menu--popup {
     max-height: 100vh;
     overflow-y: auto;
-
-    &::-webkit-scrollbar-track-piece {
-      background: #d3dce6;
-    }
+    padding: 6px 0;
 
     &::-webkit-scrollbar {
       width: 6px;
     }
 
     &::-webkit-scrollbar-thumb {
-      background: #99a9bf;
+      background: #c0c4cc;
       border-radius: 20px;
     }
   }

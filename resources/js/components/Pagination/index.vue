@@ -91,10 +91,8 @@ export default {
 </script>
 
 <style scoped>
-.pagination-container {
-  background: #fff;
-  padding: 32px 16px;
-}
+/* Spacing (.pagination-container) and the bar look (.el-pagination) come
+   from styles/theme.scss, the same as pages that use el-pagination directly. */
 .pagination-container.hidden {
   display: none;
 }

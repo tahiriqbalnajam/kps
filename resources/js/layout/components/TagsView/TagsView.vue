@@ -29,7 +29,6 @@
 // import ScrollPane from './ScrollPane'
 import path from 'path'
 import { Close } from '@element-plus/icons-vue'
-import { appStore } from '@/store/app'
 import { tagsViewStore } from '@/store/tags-view'
 import { permissionStore } from '@/store/permission'
 import i18n from "@/utils/i18n"
@@ -40,7 +39,6 @@ const $router = useRouter()
 const {generateTitle} = i18n()
 const usePermissionStore = permissionStore()
 const useTagsViewStore = tagsViewStore()
-const useAppStore = appStore()
 
 const resData = reactive({
   visible: false,
@@ -138,28 +136,21 @@ const addTags = () => {
   }
   return false
 }
+// Drop the page's kept-alive copy, then bounce through /redirect so it
+// remounts with fresh data. (Path and query go separately: vue-router 4
+// ignores a "?query" written inside `path`.)
 const refreshSelectedTag = (view) => {
-  const { fullPath } = view
-  nextTick(() => {
-    $router.replace({
-      path: '/redirect' + fullPath
+  useTagsViewStore.delCachedView(view).then(() => {
+    nextTick(() => {
+      $router.replace({ path: '/redirect' + view.path, query: view.query })
     })
   })
 }
+// delView also drops the tab's cached page, so reopening it starts fresh.
 const closeSelectedTag = (view) => {
   useTagsViewStore.delView(view).then(({ visitedViews }) => {
     if (isActive(view)) {
       toLastView(visitedViews, view)
-    }
-    //remove keep-alive by the closeTabRmCache
-    if (view.meta?.closeTabRmCache) {
-      const routerLevel = view.matched.length
-      if (routerLevel === 2) {
-        useAppStore.M_DEL_CACHED_VIEW(view.name)
-      }
-      if (routerLevel === 3) {
-        useAppStore.M_DEL_CACHED_VIEW_DEEP(view.name)
-      }
     }
   })
 }
@@ -184,7 +175,7 @@ const toLastView = (visitedViews, view) => {
     // you can adjust it according to your needs.
     if (view.name === 'Dashboard') {
       // to reload home page
-      $router.replace({ path: '/redirect' + view.fullPath })
+      $router.replace({ path: '/redirect' + view.path, query: view.query })
     } else {
       $router.push('/')
     }
@@ -220,17 +211,19 @@ const { visible, top, left, selectedTag } = toRefs(resData)
 .tags-view-container {
   height: $tagViewHeight;
   width: 100%;
-  background: #fff;
-  border-bottom: 1px solid #d8dce5;
-  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.12), 0 0 3px 0 rgba(0, 0, 0, 0.04);
+  background: var(--el-bg-color);
+  border-bottom: 1px solid var(--el-border-color-lighter);
   overflow: hidden;
   .tags-view-wrapper {
-    // Single line: overflow scrolls horizontally instead of wrapping
     height: $tagViewHeight;
     white-space: nowrap;
     overflow-x: auto;
     overflow-y: hidden;
     scrollbar-width: thin;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 16px;
 
     &::-webkit-scrollbar {
       height: 4px;
@@ -244,36 +237,37 @@ const { visible, top, left, selectedTag } = toRefs(resData)
     }
 
     .tags-view-item {
-      display: inline-block;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
       position: relative;
       cursor: pointer;
-      height: 27px;
-      line-height: 26px;
-      border: 1px solid #d8dce5;
-      color: #495060;
-      background: #fff;
-      padding: 0 8px;
-      font-size: 12px;
-      margin-left: 5px;
-      margin-top: 3px;
-      &:first-of-type {
-        margin-left: 10px;
-      }
-      &:last-of-type {
-        margin-right: 15px;
+      height: 28px;
+      line-height: 28px;
+      border: 1px solid var(--el-border-color-lighter);
+      border-radius: 999px;
+      color: var(--el-text-color-regular);
+      background: var(--el-fill-color-lighter);
+      padding: 0 12px;
+      font-size: 12.5px;
+      flex: none;
+      transition: background .2s, color .2s, border-color .2s;
+      &:hover {
+        color: var(--el-color-primary);
+        border-color: var(--el-color-primary-light-7);
       }
       &.active {
-        background-color: #42b983;
-        color: #fff;
-        border-color: #42b983;
+        background-color: var(--el-color-primary-light-9);
+        color: var(--el-color-primary);
+        border-color: var(--el-color-primary-light-7);
+        font-weight: 600;
         &::before {
           content: '';
-          background: #fff;
+          background: var(--el-color-primary);
           display: inline-block;
-          width: 8px;
-          height: 8px;
+          width: 6px;
+          height: 6px;
           border-radius: 50%;
-          position: relative;
           margin-right: 2px;
         }
       }

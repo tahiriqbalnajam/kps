@@ -51,7 +51,7 @@ ResizeHook()
 .sidebar-container {
   transition: width 0.28s;
   width: $sideBarWidth !important;
-  background-color: $menuBg;
+  background-color: var(--el-bg-color);
   height: 100%;
   position: fixed;
   font-size: 0;
@@ -63,10 +63,10 @@ ResizeHook()
 }
 .closeSidebar {
   .sidebar-container {
-    width: 54px !important;
+    width: 64px !important;
   }
   .main-container {
-    margin-left: 54px !important;
+    margin-left: 64px !important;
   }
 }
 .hideSidebar {

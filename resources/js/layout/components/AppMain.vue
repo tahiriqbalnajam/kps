@@ -1,115 +1,82 @@
 <template>
   <div class="app-main" :class="{ 'show-tag-view': settings.showTagsView }">
-    <router-view v-slot="{ Component }">
+    <router-view v-slot="{ Component, route: viewRoute }">
       <!--has transition  Judging by settings.mainNeedAnimation-->
       <transition v-if="settings.mainNeedAnimation" name="fade-transform" mode="out-in">
         <keep-alive :include="cachedViews">
-          <component :is="Component" />
+          <component :is="cacheable(Component, viewRoute)" />
         </keep-alive>
       </transition>
       <!-- no transition -->
       <keep-alive v-else :include="cachedViews">
-        <component :is="Component" />
+        <component :is="cacheable(Component, viewRoute)" />
       </keep-alive>
     </router-view>
   </div>
 </template>
 
 <script setup>
+import { h, markRaw } from 'vue'
 import { appStore } from '@/store/app'
+import { tagsViewStore } from '@/store/tags-view'
 import getPageTitle from '@/utils/get-page-title'
 import i18n from '@/utils/i18n'
 
 const {generateTitle} = i18n()
 const route = useRoute()
 const useAppStore = appStore()
+const useTagsViewStore = tagsViewStore()
 const settings = computed(() => {
   return useAppStore.settings
 })
 
-const key = computed(() => route.path)
-
+// ── Page caching ────────────────────────────────────────────────────────
+// A page stays alive (search text, filters, page number, scroll, open
+// panels) while its tab is open, unless its route sets meta.noCache. The
+// cached route names live in the tags-view store, so closing a tab,
+// "Close Others"/"Close All" and the tab's "Refresh" drop the cached copy.
 const cachedViews = computed(() => {
-  return useAppStore.cachedViews
+  return useTagsViewStore.cachedViews
 })
-
-let oldRoute = {}
-let deepOldRouter = null
-
-const removeDeepChildren = (deepOldRouter) => {
-  deepOldRouter.children?.forEach((fItem) => {
-    useAppStore.delCachedViewDeep(fItem.name)
-  })
-}
 
 watch(
   () => route.name,
   () => {
     // set page title
     document.title = getPageTitle(generateTitle(route.meta.title))
-    // L2 and L3 routing cache
-    const routerLevel = route.matched.length
-    // L2 routing cache
-    if (routerLevel === 2) {
-      if (deepOldRouter?.name) {
-        if (deepOldRouter.meta?.leaveRmCachePage && deepOldRouter.meta?.cachePage) {
-          useAppStore.delCachedView(deepOldRouter.name)
-          //remove the deepOldRouter‘s children component
-          removeDeepChildren(deepOldRouter)
-        }
-      } else {
-        if (oldRoute?.name) {
-          if (oldRoute.meta?.leaveRmCachePage && oldRoute.meta?.cachePage) {
-            useAppStore.delCachedView(oldRoute.name)
-          }
-        }
-      }
-
-      if (route.name) {
-        if (route.meta?.cachePage) {
-          useAppStore.addCachedView(route.name)
-        }
-      }
-      deepOldRouter = null
-    }
-
-    // L3 routing cache
-    if (routerLevel === 3) {
-      //三级时存储当前路由对象的上一级
-      const parentRoute = route.matched[1]
-      //deepOldRouter不为空，且deepOldRouter不是当前路由的父对象，则需要清除deepOldRouter缓存
-      //一般为三级路由跳转三级路由的情况
-      if (deepOldRouter?.name && deepOldRouter.name !== parentRoute.name) {
-        if (deepOldRouter.meta?.leaveRmCachePage && deepOldRouter.meta?.cachePage) {
-          useAppStore.delCachedView(deepOldRouter.name)
-          //remove the deepOldRouter‘s children component
-          removeDeepChildren(deepOldRouter)
-        }
-      } else {
-        //否则走正常两级路由处理流程
-        if (oldRoute?.name) {
-          if (oldRoute.meta?.leaveRmCachePage && oldRoute.meta?.cachePage) {
-            useAppStore.delCachedViewDeep(oldRoute.name)
-          }
-        }
-      }
-
-      //取的是第二级的name
-      if (parentRoute.name && parentRoute.meta?.cachePage) {
-        deepOldRouter = parentRoute
-        useAppStore.addCachedView(deepOldRouter.name)
-        if (route.name) {
-          if (route.meta?.cachePage) {
-            //和第三级的name进行缓存
-            useAppStore.addCachedViewDeep(route.name)
-          }
-        }
-      }
-    }
-    oldRoute = JSON.parse(JSON.stringify({ name: route.name, meta: route.meta }))
+    // Register the page we are entering. Done here as well as in TagsView so
+    // the name is in <keep-alive include> before the page first renders.
+    useTagsViewStore.addCachedView(route)
   },
   { immediate: true }
 )
+
+// <keep-alive include> matches a *component name*, but cachedViews holds
+// *route names* ("Students List") and most pages are <script setup> files
+// whose only name is their file name ("StudentList"), so nothing ever
+// matched. Each page is therefore wrapped in a tiny component named after
+// its route: route name == cache key, with no per-view name to keep in sync.
+const wrappers = new Map()
+const cacheable = (Component, viewRoute) => {
+  const name = viewRoute?.name
+  const leaf = viewRoute?.matched?.[viewRoute.matched.length - 1]
+  // Only wrap when this router-view is showing the route's own page.
+  if (!Component || typeof name !== 'string' || Component.type !== leaf?.components?.default) {
+    return Component
+  }
+  let wrapper = wrappers.get(name)
+  if (!wrapper) {
+    wrapper = markRaw({
+      name,
+      props: { page: { type: Object, required: true } },
+      // A fresh page vnode arrives on every visit, so router-view's ref and
+      // in-page route guards keep pointing at the live instance.
+      setup: (props) => () => props.page,
+    })
+    wrappers.set(name, wrapper)
+  }
+  return h(wrapper, { page: Component })
+}
 </script>
 
 <style scoped lang="scss">

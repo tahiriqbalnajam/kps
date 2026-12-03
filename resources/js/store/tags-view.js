@@ -43,15 +43,14 @@ export const tagsViewStore = defineStore('tagsView', {
         }
       })
     },
+    // cachedViews is the <keep-alive include> list in AppMain: route names of
+    // the pages kept alive. Routes with meta.noCache always load fresh.
     addCachedView(view) {
       this.$patch((state) => {
-        if (state.cachedViews.includes(view.name)) {
+        if (!view.name || view.meta?.noCache || state.cachedViews.includes(view.name)) {
           return;
         }
-
-        if (!view.meta.noCache) {
-          state.cachedViews.push(view.name);
-        }
+        state.cachedViews.push(view.name);
       })
     },
 
@@ -116,16 +115,12 @@ export const tagsViewStore = defineStore('tagsView', {
         })
       })
     },
-    delOthersCachedViews( view) {
+    delOthersCachedViews(view) {
       return new Promise(resolve => {
         this.$patch((state) => {
-          for (const i of state.cachedViews) {
-            if (i === view.name) {
-              const index = state.cachedViews.indexOf(i)
-              state.cachedViews = state.cachedViews.slice(index, index + 1)
-              break
-            }
-          }
+          // Keep only the kept tab's page (if it is cached at all); the old
+          // loop left every other page cached when the kept one wasn't.
+          state.cachedViews = state.cachedViews.filter(name => name === view.name)
           resolve([...state.cachedViews])
         })
       });
