@@ -76,7 +76,7 @@ export const asyncRoutes = [
         path: 'list',
         component: () => import('@/views/students/StudentList.vue'),
         name: 'Students List',
-        meta: { title: 'Students', bootstrapIcon: 'person-lines-fill', icon: 'person-lines-fill', noCache: true, permissions: ['manage students'] },
+        meta: { title: 'Students', bootstrapIcon: 'person-lines-fill', icon: 'person-lines-fill', noCache: true, permissions: ['view menu students', 'manage students'] },
       },
       {
         path: 'report/:id',
