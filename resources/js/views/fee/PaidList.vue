@@ -1,160 +1,87 @@
 <template>
   <div class="app-container">
-    <div class="filter-container">
-      <head-controls>
-        <el-row :gutter="16" type="flex" align="middle">
-          <el-col :xs="24" :sm="24" :md="18" :lg="18" :xl="18">
-            <el-row :gutter="16" type="flex" align="middle">
-              <!-- Class Filter -->
-              <el-col :xs="6" :sm="4" :md="3" :lg="3" :xl="3">
-                <el-form-item label="" class="mb-0">
-                  <el-select 
-                    v-model="query.stdclass" 
-                    placeholder="Class" 
-                    clearable 
-                    class="filter-item full-width"
-                    @change="handleFilter">
-                    <el-option 
-                      v-for="item in classes" 
-                      :key="item.id" 
-                      :label="upperFirst(item.name)" 
-                      :value="item.id" />
-                  </el-select>
-                </el-form-item>
-              </el-col>
-              
-              <!-- Fee Type Filter -->
-              <el-col :xs="6" :sm="4" :md="3" :lg="3" :xl="3">
-                <el-form-item label="" class="mb-0">
-                  <el-select 
-                    v-model="query.feetype_id" 
-                    placeholder="Fee Type" 
-                    clearable 
-                    class="filter-item full-width"
-                    @change="handleFilter">
-                    <el-option 
-                      v-for="item in feeTypes" 
-                      :key="item.id" 
-                      :label="upperFirst(item.title)" 
-                      :value="item.id" />
-                  </el-select>
-                </el-form-item>
-              </el-col>
-
-              <!-- Date Range Picker -->
-              <el-col :xs="24" :sm="12" :md="10" :lg="6" :xl="6">
-                <el-form-item label="" class="mb-0">
-                  <el-date-picker
-                    v-model="query.date"
-                    type="daterange"
-                    align="right"
-                    unlink-panels
-                    range-separator="To"
-                    start-placeholder="Start month"
-                    end-placeholder="End month"
-                    :picker-options="pickerOptions"
-                    value-format="YYYY-MM-DD"
-                    class="full-width"
-                  />
-                </el-form-item>
-              </el-col>
-              
-              <!-- Action Buttons -->
-              <el-col :xs="24" :sm="24" :md="8" :lg="6" :xl="6">
-                <div class="action-buttons">
-                  <el-button 
-                    class="filter-item" 
-                    type="primary"
-                    @click="getList()">
-                    <el-icon class="el-icon--left"><Search /></el-icon> {{ $t('table.search') }}
-                  </el-button>
-                  <el-button 
-                    class="filter-item" 
-                    type="success" 
-                    :loading="downloading"
-                    @click="downloadPDF()">
-                    <el-icon class="el-icon--left"><Download /></el-icon> Download Report
-                  </el-button>
-                </div>
-              </el-col>
-            </el-row>
-          </el-col>
-          
-          <!-- Total Display -->
-          <el-col :xs="24" :sm="24" :md="6" :lg="6" :xl="6" class="total-container">
-            <div class="total-display">
-              <span class="total-label">Total: </span>
-              <el-tag
-                type="danger"
-                effect="dark"
-                class="total-value"
-              >
-                {{ totalfee }}
-              </el-tag>
-            </div>
-          </el-col>
-        </el-row>
-      </head-controls>
-    </div>
-    <el-table
-      :data="fee"
-      style="width: 100%"
-      :loading="tblloading"
-      max-height="600"
-      size="small"
-    >
-      <el-table-column label="ID" prop="student.roll_no" />
-      <el-table-column label="Student" prop="student.name" />
-      <el-table-column label="Class" prop="student.stdclasses.name" />
-      <el-table-column label="Amount" prop="amount" />
-      <el-table-column label="Fee Detail" prop="feetype.title" >
-        <template #default="scope">
-          <ul class="fee-details">
-            <li v-for="meta in scope.row.fee_meta">{{ meta.meta_key+' = '+meta.meta_value }}</li>
-          </ul>
-        </template>
-      </el-table-column>
-      <el-table-column label="For Month(s)" prop="payment_from_date">
-        <template #default="scope">
-          {{ showduration(scope.row.payment_from_date,  scope.row.payment_to_date) }}
-        </template>
-      </el-table-column>
-      <el-table-column label="Paid at" prop="created_at">
-        <template #default="scope">
-          {{ dateformat(scope.row.created_at) }}
-        </template>
-      </el-table-column>
-      <el-table-column align="right">
-        <template #header>
-          <el-input ref="search" v-model="query.keyword" size="small" placeholder="Type to search" v-on:input="debounceInput" />
-        </template>
-        <template slot="header" #default="scope">
-            <el-button
-              type="primary"
-              size="small"
-              @click="printIt(scope.row.id)"
-            ><el-icon><Printer /></el-icon></el-button>
-            <el-button
-              size="small"
-              type="danger"
-              @click="handleDelete(scope.row.id, scope.row.name)"
-            ><el-icon><Delete /></el-icon></el-button>
-        </template>
-      </el-table-column>
-    </el-table>
-    <el-pagination
-        v-show="total>0"
-        v-model:current-page="query.page"
-        v-model:page-size="query.limit"
-        :page-sizes="[10, 15, 20, 30, 50, 100]"
-        :small="small"
-        :disabled="disabled"
-        background="white"
-        layout="total, sizes, prev, pager, next, jumper"
-        :total="total"
-        @size-change="handleSizeChange"
-        @current-change="handleCurrentChange"
+    <FilterBar>
+      <el-select v-model="query.stdclass" placeholder="All classes" clearable @change="handleFilter">
+        <el-option v-for="item in classes" :key="item.id" :label="upperFirst(item.name)" :value="item.id" />
+      </el-select>
+      <el-select v-model="query.feetype_id" placeholder="All fee types" clearable @change="handleFilter">
+        <el-option v-for="item in feeTypes" :key="item.id" :label="upperFirst(item.title)" :value="item.id" />
+      </el-select>
+      <el-date-picker
+        v-model="query.date"
+        type="daterange"
+        unlink-panels
+        range-separator="to"
+        start-placeholder="From"
+        end-placeholder="To"
+        value-format="YYYY-MM-DD"
+        @change="getList()"
       />
+      <template #actions>
+        <span class="fb-stat">Total collected <b>{{ totalfee }}</b></span>
+        <el-button icon="Download" :loading="downloading" @click="downloadPDF()">Download report</el-button>
+      </template>
+    </FilterBar>
+    <el-card shadow="never" class="table-card">
+      <el-table
+        :data="fee"
+        style="width: 100%"
+        :loading="tblloading"
+        max-height="600"
+        size="small"
+      >
+        <el-table-column label="ID" prop="student.roll_no" />
+        <el-table-column label="Student" prop="student.name" />
+        <el-table-column label="Class" prop="student.stdclasses.name" />
+        <el-table-column label="Amount" prop="amount" />
+        <el-table-column label="Fee Detail" prop="feetype.title" >
+          <template #default="scope">
+            <ul class="fee-details">
+              <li v-for="meta in scope.row.fee_meta">{{ meta.meta_key+' = '+meta.meta_value }}</li>
+            </ul>
+          </template>
+        </el-table-column>
+        <el-table-column label="For Month(s)" prop="payment_from_date">
+          <template #default="scope">
+            {{ showduration(scope.row.payment_from_date,  scope.row.payment_to_date) }}
+          </template>
+        </el-table-column>
+        <el-table-column label="Paid at" prop="created_at">
+          <template #default="scope">
+            {{ dateformat(scope.row.created_at) }}
+          </template>
+        </el-table-column>
+        <el-table-column align="right">
+          <template #header>
+            <el-input ref="search" v-model="query.keyword" size="small" placeholder="Type to search" v-on:input="debounceInput" />
+          </template>
+          <template slot="header" #default="scope">
+              <el-button
+                type="primary"
+                size="small"
+                @click="printIt(scope.row.id)"
+              ><el-icon><Printer /></el-icon></el-button>
+              <el-button
+                size="small"
+                type="danger"
+                @click="handleDelete(scope.row.id, scope.row.name)"
+              ><el-icon><Delete /></el-icon></el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+      <el-pagination
+          v-show="total>0"
+          v-model:current-page="query.page"
+          v-model:page-size="query.limit"
+          :page-sizes="[10, 15, 20, 30, 50, 100]"
+          :disabled="disabled"
+          background
+          layout="total, sizes, prev, pager, next, jumper"
+          :total="total"
+          @size-change="handleSizeChange"
+          @current-change="handleCurrentChange"
+        />
+    </el-card>
     <fee-print v-if="openfeeprint" :feeid="feeid" :openfeeprint="openfeeprint" @doneFeePrint="doneFeePrint"/>
     <el-drawer
       title="Edit Record"

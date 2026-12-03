@@ -1,132 +1,98 @@
 <template>
   <div class="app-container">
-    <div class="filter-container">
-      <el-row :gutter="20">
-        <el-col :span="6">
-          <el-input
-            v-model="query.keyword"
-            placeholder="Search transactions..."
-            @input="debounceSearch"
-            clearable
-          >
-            <template #prefix>
-              <el-icon><Search /></el-icon>
-            </template>
-          </el-input>
-        </el-col>
-        <el-col :span="4">
-          <el-select v-model="query.type" placeholder="Type" @change="getList" clearable>
-            <el-option label="Income" value="income" />
-            <el-option label="Expense" value="expense" />
-          </el-select>
-        </el-col>
-        <el-col :span="4">
-          <el-input v-model="query.category" placeholder="Category" @input="debounceSearch" clearable />
-        </el-col>
-        <el-col :span="6">
-          <el-date-picker
-            v-model="query.date"
-            type="daterange"
-            range-separator="To"
-            start-placeholder="Start date"
-            end-placeholder="End date"
-            @change="getList"
-          />
-        </el-col>
-        <el-col :span="4">
-          <el-button type="success" @click="openAddDialog('income')">
-            <el-icon><Plus /></el-icon>
-            Add Income
-          </el-button>
-        </el-col>
-      </el-row>
-    </div>
-
-    <!-- Summary Row -->
-    <el-row :gutter="20" class="summary-bar">
-      <el-col :span="6">
-        <div class="summary-item income">
-          <span>Total Income: Rs. {{ formatCurrency(summary.filtered_income) }}</span>
-        </div>
-      </el-col>
-      <el-col :span="6">
-        <div class="summary-item expense">
-          <span>Total Expense: Rs. {{ formatCurrency(summary.filtered_expense) }}</span>
-        </div>
-      </el-col>
-      <el-col :span="6">
-        <div class="summary-item balance">
-          <span>Balance: Rs. {{ formatCurrency(summary.filtered_income - summary.filtered_expense) }}</span>
-        </div>
-      </el-col>
-      <el-col :span="6">
-        <el-button type="danger" @click="openAddDialog('expense')">
-          <el-icon><Minus /></el-icon>
-          Add Expense
-        </el-button>
-      </el-col>
-    </el-row>
+    <FilterBar>
+      <el-input
+        v-model="query.keyword"
+        placeholder="Search transactions"
+        class="fb-search"
+        prefix-icon="Search"
+        clearable
+        @input="debounceSearch"
+      />
+      <el-select v-model="query.type" placeholder="Income and expense" clearable @change="getList">
+        <el-option label="Income" value="income" />
+        <el-option label="Expense" value="expense" />
+      </el-select>
+      <el-input v-model="query.category" placeholder="Category" clearable @input="debounceSearch" />
+      <el-date-picker
+        v-model="query.date"
+        type="daterange"
+        range-separator="to"
+        start-placeholder="From"
+        end-placeholder="To"
+        @change="getList"
+      />
+      <template #actions>
+        <el-button icon="Minus" @click="openAddDialog('expense')">Add expense</el-button>
+        <el-button type="primary" icon="Plus" @click="openAddDialog('income')">Add income</el-button>
+      </template>
+    </FilterBar>
 
     <!-- Table -->
-    <el-table
-      v-loading="loading"
-      :data="transactions"
-      style="width: 100%"
-      row-key="id"
-    >
-      <el-table-column prop="date" label="Date" width="120" sortable>
-        <template #default="scope">
-          {{ formatDate(scope.row.date) }}
-        </template>
-      </el-table-column>
-      
-      <el-table-column prop="type" label="Type" width="100">
-        <template #default="scope">
-          <el-tag :type="scope.row.type === 'income' ? 'success' : 'danger'">
-            {{ scope.row.type.toUpperCase() }}
-          </el-tag>
-        </template>
-      </el-table-column>
-      
-      <el-table-column prop="category" label="Category" width="150" />
-      <el-table-column prop="description" label="Description" show-overflow-tooltip min-width="200" />
-      
-      <el-table-column prop="amount" label="Amount" width="150" align="right">
-        <template #default="scope">
-          <span :class="scope.row.type === 'income' ? 'text-success' : 'text-danger'">
-            Rs. {{ formatCurrency(scope.row.amount) }}
-          </span>
-        </template>
-      </el-table-column>
-      
-      <el-table-column prop="payment_method" label="Method" width="100">
-        <template #default="scope">
-          <el-tag size="small">{{ scope.row.payment_method.toUpperCase() }}</el-tag>
-        </template>
-      </el-table-column>
-      
-      <el-table-column prop="reference_number" label="Reference" width="120" />
-      
-      <el-table-column label="Actions" width="120" align="center">
-        <template #default="scope">
-          <el-button size="small" @click="openEditDialog(scope.row)">
-            <el-icon><Edit /></el-icon>
-          </el-button>
-          <el-button size="small" type="danger" @click="deleteTransaction(scope.row.id)">
-            <el-icon><Delete /></el-icon>
-          </el-button>
-        </template>
-      </el-table-column>
-    </el-table>
+    <el-card shadow="never" class="table-card">
+      <div class="table-card__head">
+        <span class="fb-stat is-green">Income <b>Rs {{ formatCurrency(summary.filtered_income) }}</b></span>
+        <span class="fb-stat is-rose">Expense <b>Rs {{ formatCurrency(summary.filtered_expense) }}</b></span>
+        <span class="fb-stat is-blue">Balance <b>Rs {{ formatCurrency(summary.filtered_income - summary.filtered_expense) }}</b></span>
+      </div>
+      <el-table
+        v-loading="loading"
+        :data="transactions"
+        style="width: 100%"
+        row-key="id"
+      >
+        <el-table-column prop="date" label="Date" width="120" sortable>
+          <template #default="scope">
+            {{ formatDate(scope.row.date) }}
+          </template>
+        </el-table-column>
 
-    <!-- Pagination -->
-    <pagination
-      v-show="total > 0"
-      :total="total"
-      :page.sync="query.page"
-      :limit.sync="query.limit"
-      @pagination="getList"
-    />
+        <el-table-column prop="type" label="Type" width="100">
+          <template #default="scope">
+            <el-tag :type="scope.row.type === 'income' ? 'success' : 'danger'">
+              {{ scope.row.type.toUpperCase() }}
+            </el-tag>
+          </template>
+        </el-table-column>
+
+        <el-table-column prop="category" label="Category" width="150" />
+        <el-table-column prop="description" label="Description" show-overflow-tooltip min-width="200" />
+
+        <el-table-column prop="amount" label="Amount" width="150" align="right">
+          <template #default="scope">
+            <span :class="scope.row.type === 'income' ? 'text-success' : 'text-danger'">
+              Rs. {{ formatCurrency(scope.row.amount) }}
+            </span>
+          </template>
+        </el-table-column>
+
+        <el-table-column prop="payment_method" label="Method" width="100">
+          <template #default="scope">
+            <el-tag size="small">{{ scope.row.payment_method.toUpperCase() }}</el-tag>
+          </template>
+        </el-table-column>
+
+        <el-table-column prop="reference_number" label="Reference" width="120" />
+
+        <el-table-column label="Actions" width="120" align="center">
+          <template #default="scope">
+            <el-button size="small" @click="openEditDialog(scope.row)">
+              <el-icon><Edit /></el-icon>
+            </el-button>
+            <el-button size="small" type="danger" @click="deleteTransaction(scope.row.id)">
+              <el-icon><Delete /></el-icon>
+            </el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+      <pagination
+        v-show="total > 0"
+        :total="total"
+        :page.sync="query.page"
+        :limit.sync="query.limit"
+        @pagination="getList"
+      />
+    </el-card>
 
     <!-- Add/Edit Dialog -->
     <el-dialog
@@ -397,36 +363,6 @@ onMounted(() => {
 </script>
 
 <style lang="scss" scoped>
-.filter-container {
-  margin-bottom: 20px;
-}
-
-.summary-bar {
-  margin-bottom: 20px;
-  
-  .summary-item {
-    background: white;
-    padding: 15px;
-    border-radius: 4px;
-    box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
-    
-    &.income span {
-      color: #67c23a;
-      font-weight: bold;
-    }
-    
-    &.expense span {
-      color: #f56c6c;
-      font-weight: bold;
-    }
-    
-    &.balance span {
-      color: #409eff;
-      font-weight: bold;
-    }
-  }
-}
-
 .text-success {
   color: #67c23a !important;
   font-weight: bold;
@@ -437,9 +373,4 @@ onMounted(() => {
   font-weight: bold;
 }
 
-.el-table {
-  background: white;
-  border-radius: 4px;
-  box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
-}
 </style>

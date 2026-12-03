@@ -1,268 +1,190 @@
 <template>
   <div class="app-container">
-    <!-- Compact Filter Header -->
-    <div class="compact-filter-header">
-      <div class="filter-section">
-        <!-- Search Controls -->
-        <div class="search-controls">
-          <el-select
-            v-model="query.searchType"
-            placeholder="Search By"
-            class="search-type-select"
-            size="default"
-          >
-            <el-option label="Student Name" value="name" />
-            <el-option label="Parent Name" value="parent_name" />
-            <el-option label="Voucher #" value="voucher_number" />
-            <el-option label="Roll No" value="roll_no" />
-          </el-select>
-
-          <el-input
-            v-model="query.search"
-            placeholder="Search..."
-            class="search-input"
-            v-on:input="debounceInput"
-            clearable
-            size="default"
-          >
-            <template #prefix>
-              <el-icon><Search /></el-icon>
-            </template>
-          </el-input>
-        </div>
-
-        <!-- Filter Controls -->
-        <div class="filter-controls">
-          <el-select
-            v-model="query.status"
-            placeholder="Status"
-            clearable
-            class="filter-select"
-            @change="handleFilter"
-            size="default"
-          >
-            <el-option label="All" value="" />
-            <el-option label="Unpaid" value="unpaid" />
-            <el-option label="Partial" value="partially_paid" />
-            <el-option label="Paid" value="paid" />
-            <el-option label="Overdue" value="overdue" />
-            <el-option label="Cancelled" value="cancelled" />
-          </el-select>
-
-          <el-select
-            v-model="query.class_name"
-            placeholder="Class"
-            clearable
-            class="filter-select"
-            @change="handleFilter"
-            size="default"
-          >
-            <el-option
-              v-for="cls in classes"
-              :key="cls.name"
-              :label="cls.name"
-              :value="cls.name"
-            />
-          </el-select>
-
-          <el-date-picker
-            v-model="dateRange"
-            type="daterange"
-            range-separator="-"
-            start-placeholder="Start"
-            end-placeholder="End"
-            class="date-range-picker"
-            value-format="YYYY-MM-DD"
-            @change="handleDateFilter"
-            size="default"
-          />
-        </div>
-      </div>
-
-      <!-- Action Buttons -->
-      <div class="action-section">
-        <el-button-group class="action-button-group">
-          <el-tooltip content="Search" placement="top">
-            <el-button 
-              type="primary" 
-              @click="getVouchers()"
-              size="default"
-              class="action-btn"
-            >
-              <el-icon><Search /></el-icon>
-            </el-button>
-          </el-tooltip>
-
-          <el-tooltip content="Print Selected" placement="top">
-            <el-button
-              type="success"
-              :disabled="selectedVouchers.length === 0"
-              @click="printSelected"
-              size="default"
-              class="action-btn"
-            >
-              <el-icon><Printer /></el-icon>
-              <span v-if="selectedVouchers.length > 0" style="margin-left: 4px">({{ selectedVouchers.length }})</span>
-            </el-button>
-          </el-tooltip>
-
-          <el-tooltip content="Voucher Statistics" placement="top">
-            <el-button 
-              type="info" 
-              plain 
-              @click="openStatsDrawer"
-              size="default"
-              class="action-btn"
-            >
-              <el-icon><DataAnalysis /></el-icon>
-            </el-button>
-          </el-tooltip>
-        </el-button-group>
-      </div>
-    </div>
+        <FilterBar>
+      <el-select v-model="query.searchType" placeholder="Search by" style="width: 140px">
+        <el-option label="Student name" value="name" />
+        <el-option label="Parent name" value="parent_name" />
+        <el-option label="Voucher #" value="voucher_number" />
+        <el-option label="Roll no" value="roll_no" />
+      </el-select>
+      <el-input
+        v-model="query.search"
+        placeholder="Search vouchers"
+        class="fb-search"
+        prefix-icon="Search"
+        clearable
+        @input="debounceInput"
+        @keyup.enter="getVouchers()"
+      />
+      <el-select v-model="query.status" placeholder="Any status" clearable @change="handleFilter">
+        <el-option label="All" value="" />
+        <el-option label="Unpaid" value="unpaid" />
+        <el-option label="Partial" value="partially_paid" />
+        <el-option label="Paid" value="paid" />
+        <el-option label="Overdue" value="overdue" />
+        <el-option label="Cancelled" value="cancelled" />
+      </el-select>
+      <el-select v-model="query.class_name" placeholder="All classes" clearable @change="handleFilter">
+        <el-option v-for="cls in classes" :key="cls.name" :label="cls.name" :value="cls.name" />
+      </el-select>
+      <el-date-picker
+        v-model="dateRange"
+        type="daterange"
+        range-separator="to"
+        start-placeholder="From"
+        end-placeholder="To"
+        value-format="YYYY-MM-DD"
+        @change="handleDateFilter"
+      />
+      <template #actions>
+        <el-button icon="DataAnalysis" @click="openStatsDrawer">Statistics</el-button>
+        <el-button icon="Printer" :disabled="selectedVouchers.length === 0" @click="printSelected">
+          Print selected<template v-if="selectedVouchers.length"> ({{ selectedVouchers.length }})</template>
+        </el-button>
+      </template>
+    </FilterBar>
 
     <!-- Vouchers Table -->
-    <el-table
-      :data="vouchersList"
-      v-loading="loading"
-      style="width: 100%"
-      max-height="600"
-      size="small"
-      @selection-change="handleSelectionChange"
-    >
-      <el-table-column type="selection" width="45" />
+    <el-card shadow="never" class="table-card">
+      <el-table
+        :data="vouchersList"
+        v-loading="loading"
+        style="width: 100%"
+        max-height="600"
+        @selection-change="handleSelectionChange"
+      >
+        <el-table-column type="selection" width="45" />
 
-      <el-table-column label="Voucher #" width="130" prop="voucher_number">
-        <template #default="scope">
-          <div class="voucher-num">
-            <span class="vnum">{{ scope.row.voucher_number }}</span>
-            <el-tag v-if="scope.row.voucher_type !== 'monthly'" size="small" type="info">{{ scope.row.voucher_type }}</el-tag>
-            <el-tooltip
-              v-if="getPendingItems(scope.row).length > 0"
-              placement="top"
+        <el-table-column label="Voucher #" width="130" prop="voucher_number">
+          <template #default="scope">
+            <div class="voucher-num">
+              <span class="vnum">{{ scope.row.voucher_number }}</span>
+              <el-tag v-if="scope.row.voucher_type !== 'monthly'" size="small" type="info">{{ scope.row.voucher_type }}</el-tag>
+              <el-tooltip
+                v-if="getPendingItems(scope.row).length > 0"
+                placement="top"
+              >
+                <template #content>
+                  <div v-for="(item, i) in getPendingItems(scope.row)" :key="i" class="pending-tip-item">
+                    {{ item.fee_type }} — Rs. {{ item.amount }}
+                  </div>
+                </template>
+                <el-tag size="small" type="warning" effect="plain" class="pending-tag">
+                  {{ getPendingItems(scope.row).length }} pending
+                </el-tag>
+              </el-tooltip>
+            </div>
+          </template>
+        </el-table-column>
+
+        <el-table-column label="Student" min-width="200" prop="student_name">
+          <template #default="scope">
+            <div class="student-cell">
+              <div class="student-name">{{ scope.row.student_name }}</div>
+              <div class="student-meta">
+                <span>{{ scope.row.admission_number }}</span>
+                <el-tag type="primary" size="small" effect="plain">{{ scope.row.class_name }}</el-tag>
+              </div>
+              <div v-if="scope.row.parent_name" class="student-parent">
+                {{ scope.row.parent_name }}
+              </div>
+            </div>
+          </template>
+        </el-table-column>
+
+        <el-table-column label="Amount" width="140" align="right">
+          <template #default="scope">
+            <div class="amount-cell">
+              <div class="base-amount">Rs. {{ scope.row.fee_amount }}</div>
+              <div class="fine-amount" v-if="parseFloat(scope.row.fine_amount) > 0">
+                + Rs. {{ scope.row.fine_amount }} fine
+              </div>
+              <div class="total-amount-val">
+                <strong>Rs. {{ scope.row.total_with_fine }}</strong>
+              </div>
+              <div v-if="scope.row.status === 'partially_paid'" class="partial-info">
+                <span class="paid-badge">Paid: Rs. {{ scope.row.paid_amount || 0 }}</span>
+                <span class="remaining-badge">Due: Rs. {{ getRemainingAmount(scope.row) }}</span>
+              </div>
+            </div>
+          </template>
+        </el-table-column>
+
+        <el-table-column label="Due" width="100">
+          <template #default="scope">
+            <div class="due-cell" :class="{ 'is-overdue': isOverdue(scope.row) }">
+              <div class="due-date-text">{{ formatDate(scope.row.due_date) }}</div>
+              <div class="due-diff" v-if="isOverdue(scope.row)">
+                {{ getDaysOverdue(scope.row) }}d late
+              </div>
+            </div>
+          </template>
+        </el-table-column>
+
+        <el-table-column label="Fee Month" width="110" align="center">
+          <template #default="scope">
+            <span v-if="scope.row.fee_month" class="fee-month-cell">{{ formatMonth(scope.row.fee_month) }}</span>
+            <span v-else class="fee-month-empty">—</span>
+          </template>
+        </el-table-column>
+
+        <el-table-column label="Status" width="110" align="center">
+          <template #default="scope">
+            <el-tag
+              :type="getStatusTagType(scope.row)"
+              effect="dark"
+              size="small"
+              round
             >
-              <template #content>
-                <div v-for="(item, i) in getPendingItems(scope.row)" :key="i" class="pending-tip-item">
-                  {{ item.fee_type }} — Rs. {{ item.amount }}
-                </div>
-              </template>
-              <el-tag size="small" type="warning" effect="plain" class="pending-tag">
-                {{ getPendingItems(scope.row).length }} pending
-              </el-tag>
-            </el-tooltip>
-          </div>
-        </template>
-      </el-table-column>
+              {{ getStatusLabel(scope.row) }}
+            </el-tag>
+          </template>
+        </el-table-column>
 
-      <el-table-column label="Student" min-width="200" prop="student_name">
-        <template #default="scope">
-          <div class="student-cell">
-            <div class="student-name">{{ scope.row.student_name }}</div>
-            <div class="student-meta">
-              <span>{{ scope.row.admission_number }}</span>
-              <el-tag type="primary" size="small" effect="plain">{{ scope.row.class_name }}</el-tag>
+        <el-table-column label="Actions" width="220" align="center">
+          <template #default="scope">
+            <div class="action-btns">
+              <el-tooltip content="Mark Paid" placement="top" v-if="scope.row.status === 'unpaid' || scope.row.status === 'partially_paid'">
+                <el-button type="success" size="small" circle @click.stop="markAsPaid(scope.row)">
+                  <el-icon><Money /></el-icon>
+                </el-button>
+              </el-tooltip>
+              <el-tooltip content="Settle Pending Vouchers" placement="top" v-if="getPendingItems(scope.row).length > 0">
+                <el-button type="warning" size="small" circle @click.stop="openSettlePending(scope.row)">
+                  <el-icon><Check /></el-icon>
+                </el-button>
+              </el-tooltip>
+              <el-tooltip content="Reprint" placement="top">
+                <el-button type="primary" size="small" circle @click.stop="reprintVoucher(scope.row)">
+                  <el-icon><Printer /></el-icon>
+                </el-button>
+              </el-tooltip>
+              <el-tooltip content="Send Reminder" placement="top" v-if="scope.row.status === 'unpaid' || scope.row.status === 'partially_paid'">
+                <el-button type="warning" size="small" circle @click.stop="sendReminder(scope.row)">
+                  <el-icon><Bell /></el-icon>
+                </el-button>
+              </el-tooltip>
+              <el-tooltip content="Cancel" placement="top" v-if="scope.row.status === 'unpaid' || scope.row.status === 'partially_paid'">
+                <el-button type="danger" size="small" circle @click.stop="cancelVoucher(scope.row)">
+                  <el-icon><Close /></el-icon>
+                </el-button>
+              </el-tooltip>
             </div>
-            <div v-if="scope.row.parent_name" class="student-parent">
-              {{ scope.row.parent_name }}
-            </div>
-          </div>
-        </template>
-      </el-table-column>
-
-      <el-table-column label="Amount" width="140" align="right">
-        <template #default="scope">
-          <div class="amount-cell">
-            <div class="base-amount">Rs. {{ scope.row.fee_amount }}</div>
-            <div class="fine-amount" v-if="parseFloat(scope.row.fine_amount) > 0">
-              + Rs. {{ scope.row.fine_amount }} fine
-            </div>
-            <div class="total-amount-val">
-              <strong>Rs. {{ scope.row.total_with_fine }}</strong>
-            </div>
-            <div v-if="scope.row.status === 'partially_paid'" class="partial-info">
-              <span class="paid-badge">Paid: Rs. {{ scope.row.paid_amount || 0 }}</span>
-              <span class="remaining-badge">Due: Rs. {{ getRemainingAmount(scope.row) }}</span>
-            </div>
-          </div>
-        </template>
-      </el-table-column>
-
-      <el-table-column label="Due" width="100">
-        <template #default="scope">
-          <div class="due-cell" :class="{ 'is-overdue': isOverdue(scope.row) }">
-            <div class="due-date-text">{{ formatDate(scope.row.due_date) }}</div>
-            <div class="due-diff" v-if="isOverdue(scope.row)">
-              {{ getDaysOverdue(scope.row) }}d late
-            </div>
-          </div>
-        </template>
-      </el-table-column>
-
-      <el-table-column label="Fee Month" width="110" align="center">
-        <template #default="scope">
-          <span v-if="scope.row.fee_month" class="fee-month-cell">{{ formatMonth(scope.row.fee_month) }}</span>
-          <span v-else class="fee-month-empty">—</span>
-        </template>
-      </el-table-column>
-
-      <el-table-column label="Status" width="110" align="center">
-        <template #default="scope">
-          <el-tag
-            :type="getStatusTagType(scope.row)"
-            effect="dark"
-            size="small"
-            round
-          >
-            {{ getStatusLabel(scope.row) }}
-          </el-tag>
-        </template>
-      </el-table-column>
-
-      <el-table-column label="Actions" width="220" align="center">
-        <template #default="scope">
-          <div class="action-btns">
-            <el-tooltip content="Mark Paid" placement="top" v-if="scope.row.status === 'unpaid' || scope.row.status === 'partially_paid'">
-              <el-button type="success" size="small" circle @click.stop="markAsPaid(scope.row)">
-                <el-icon><Money /></el-icon>
-              </el-button>
-            </el-tooltip>
-            <el-tooltip content="Settle Pending Vouchers" placement="top" v-if="getPendingItems(scope.row).length > 0">
-              <el-button type="warning" size="small" circle @click.stop="openSettlePending(scope.row)">
-                <el-icon><Check /></el-icon>
-              </el-button>
-            </el-tooltip>
-            <el-tooltip content="Reprint" placement="top">
-              <el-button type="primary" size="small" circle @click.stop="reprintVoucher(scope.row)">
-                <el-icon><Printer /></el-icon>
-              </el-button>
-            </el-tooltip>
-            <el-tooltip content="Send Reminder" placement="top" v-if="scope.row.status === 'unpaid' || scope.row.status === 'partially_paid'">
-              <el-button type="warning" size="small" circle @click.stop="sendReminder(scope.row)">
-                <el-icon><Bell /></el-icon>
-              </el-button>
-            </el-tooltip>
-            <el-tooltip content="Cancel" placement="top" v-if="scope.row.status === 'unpaid' || scope.row.status === 'partially_paid'">
-              <el-button type="danger" size="small" circle @click.stop="cancelVoucher(scope.row)">
-                <el-icon><Close /></el-icon>
-              </el-button>
-            </el-tooltip>
-          </div>
-        </template>
-      </el-table-column>
-    </el-table>
-
-    <!-- Pagination -->
-    <el-pagination
-      v-show="total > 0"
-      v-model:current-page="query.page"
-      v-model:page-size="query.limit"
-      :page-sizes="[15, 30, 50, 100]"
-      background
-      layout="total, sizes, prev, pager, next, jumper"
-      :total="total"
-      @size-change="handleSizeChange"
-      @current-change="handleCurrentChange"
-    />
+          </template>
+        </el-table-column>
+      </el-table>
+      <el-pagination
+        v-show="total > 0"
+        v-model:current-page="query.page"
+        v-model:page-size="query.limit"
+        :page-sizes="[15, 30, 50, 100]"
+        background
+        layout="total, sizes, prev, pager, next, jumper"
+        :total="total"
+        @size-change="handleSizeChange"
+        @current-change="handleCurrentChange"
+      />
+    </el-card>
 
     <!-- Stats Component -->
     <fee-voucher-statistics
@@ -930,123 +852,6 @@ export default {
 
 <style scoped>
 /* Main Container - same as StudentList */
-.app-container {
-  padding: 16px;
-  background: #f5f7fa;
-  min-height: 100vh;
-}
-
-/* Compact Filter Header - Adopted from StudentList */
-.compact-filter-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  background: white;
-  padding: 12px 20px;
-  border-radius: 8px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-  margin-bottom: 16px;
-  border: 1px solid #e4e7ed;
-}
-
-.filter-section {
-  display: flex;
-  gap: 16px;
-  align-items: center;
-  flex: 1;
-  flex-wrap: wrap;
-}
-
-.search-controls {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-}
-
-.search-type-select {
-  width: 140px;
-  min-width: 140px;
-}
-
-.search-input {
-  width: 250px;
-  min-width: 200px;
-}
-
-.filter-controls {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-}
-
-.filter-select {
-  width: 130px;
-  min-width: 130px;
-}
-
-.date-range-picker {
-  width: 240px;
-  min-width: 240px;
-}
-
-/* Action Section */
-.action-section {
-  display: flex;
-  align-items: center;
-  margin-left: 16px;
-}
-
-.action-button-group {
-  display: flex;
-  gap: 0;
-  border-radius: 6px;
-  overflow: hidden;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-}
-
-.action-btn {
-  border-radius: 0;
-  border-right: 1px solid rgba(255, 255, 255, 0.3);
-  font-weight: 500;
-  transition: all 0.3s ease;
-  min-width: 44px;
-  height: 36px;
-}
-
-.action-btn:last-child {
-  border-right: none;
-}
-
-.action-btn:hover {
-  transform: translateY(-1px);
-  z-index: 1;
-  position: relative;
-}
-
-/* Element Plus Deep Overrides for rounded look matching StudentList */
-.search-input :deep(.el-input__wrapper),
-.filter-select :deep(.el-select__wrapper),
-.date-range-picker {
-  border-radius: 6px;
-  transition: all 0.3s ease;
-  box-shadow: none !important;
-  border: 1px solid #dcdfe6;
-}
-
-.search-input :deep(.el-input__wrapper):hover,
-.filter-select :deep(.el-select__wrapper):hover,
-.date-range-picker:hover {
-  border-color: #409eff;
-}
-
-.search-input :deep(.el-input__wrapper.is-focus),
-.filter-select :deep(.el-select__wrapper.is-focused),
-.date-range-picker.is-active {
-  border-color: #409eff;
-  box-shadow: 0 0 0 1px #409eff !important;
-}
-
-/* ─── Table Cells ─── */
 .voucher-num {
   display: flex;
   flex-direction: column;
@@ -1274,42 +1079,4 @@ export default {
 }
 
 /* ─── Responsive ─── */
-@media (max-width: 992px) {
-  .compact-filter-header {
-    flex-direction: column;
-    gap: 12px;
-    align-items: stretch;
-  }
-  
-  .filter-section {
-    justify-content: center;
-  }
-  
-  .action-section {
-    margin-left: 0;
-    justify-content: center;
-  }
-}
-
-@media (max-width: 768px) {
-  .compact-filter-header {
-    padding: 16px;
-  }
-  
-  .filter-section {
-    flex-direction: column;
-    gap: 12px;
-  }
-  
-  .search-controls, .filter-controls {
-    width: 100%;
-    flex-direction: column;
-    gap: 8px;
-  }
-  
-  .search-input, .filter-select, .date-range-picker {
-    width: 100%;
-    min-width: unset;
-  }
-}
 </style>

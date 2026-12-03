@@ -1,63 +1,42 @@
 <template>
   <div class="app-container">
-    <div class="filter-container">
-      <head-controls>
-        <el-row justify="space-between">
-          <el-col :span="8">
-            <el-row :gutter="20">
-              <el-col :span="8">
-                <el-form-item>
-                  <el-date-picker
-                    v-model="query.attendance_date"
-                    type="date"
-                    format="DD/MM/YYYY"
-                    value-format="YYYY-MM-DD"
-                    placeholder="Pick a day"
-                    :picker-options="pickerOptions"
-                  />
-                </el-form-item>
-              </el-col>
-              <el-col :span="8">
-                <el-form-item label="Pef Students">
-                  <el-switch
-                    v-model="query.pef_admission"
-                    inline-prompt
-                    :active-icon="Check"
-                    :inactive-icon="Close"
-                  />
-                </el-form-item>
-              </el-col>
-              <el-col :span="2">
-                <el-button type="primary" :loading="loading"  @click="getReport()">{{ loading ? 'Submitting ...' : 'Get report' }}</el-button>
-              </el-col>
-            </el-row>
-          </el-col>
-        </el-row>
-      </head-controls>   
-    </div>
-    <el-table
-      :loading="loading"
-      :data="attendance"
-      style="width: 100%"
-      :stripe="true"
-      :border="true"
-      :summary-method="getSummaries"
-      show-summary
-      empty-text="No data, Try an other date!" 
-    >
-      <el-table-column label="Class Name" prop="class_title" />
-      <el-table-column label="Total Students" prop="total_students" />
-      <el-table-column label="Total Boys" prop="total_male" />
-      <el-table-column label="Total Girls" prop="total_female" />
-      <el-table-column label="Total Present" prop="total_present" />
-      <el-table-column label="Total Absent" prop="total_absent" />
-      <el-table-column label="Present Boys" prop="total_male_present" />
-      <el-table-column label="Absent Boys" prop="total_male_absent" />
-      <el-table-column label="Present Girls" prop="total_female_present" />
-      <el-table-column label="Absent Girls" prop="total_female_absent" />
-      <el-table-column label="Absent %" prop="absent_percentage" />
-      <el-table-column label="Present %" prop="present_percentage" />
-    </el-table>
+    <FilterBar>
+      <el-date-picker
+        v-model="query.attendance_date"
+        type="date"
+        format="DD/MM/YYYY"
+        value-format="YYYY-MM-DD"
+        placeholder="Pick a day"
+      />
+      <el-checkbox v-model="query.pef_admission" border>PEF students only</el-checkbox>
+      <template #actions>
+        <el-button type="primary" icon="Search" :loading="loading" @click="getReport()">Show report</el-button>
+      </template>
+    </FilterBar>
+    <el-card shadow="never" class="table-card">
+      <el-table
+        :loading="loading"
+        :data="attendance"
+        style="width: 100%"
+        border
+        :summary-method="getSummaries"
+        show-summary
+        empty-text="No data, Try an other date!" 
+      >
+        <el-table-column label="Class Name" prop="class_title" />
+        <el-table-column label="Total Students" prop="total_students" />
+        <el-table-column label="Total Boys" prop="total_male" />
+        <el-table-column label="Total Girls" prop="total_female" />
+        <el-table-column label="Total Present" prop="total_present" />
+        <el-table-column label="Total Absent" prop="total_absent" />
+        <el-table-column label="Present Boys" prop="total_male_present" />
+        <el-table-column label="Absent Boys" prop="total_male_absent" />
+        <el-table-column label="Present Girls" prop="total_female_present" />
+        <el-table-column label="Absent Girls" prop="total_female_absent" />
+        <el-table-column label="Absent %" prop="absent_percentage" />
+        <el-table-column label="Present %" prop="present_percentage" />
+      </el-table>
+    </el-card>
   </div>
 </template>
 <script>

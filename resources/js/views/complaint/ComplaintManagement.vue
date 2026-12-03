@@ -1,119 +1,95 @@
 <template>
   <div class="app-container">
-    <!-- Compact Filter Header (matches Student List style) -->
-    <div class="compact-filter-header">
-      <div class="filter-section">
-        <!-- Search Controls -->
-        <div class="search-controls">
-          <el-input
-            v-model="query.keyword"
-            placeholder="Search complaints..."
-            class="search-input"
-            clearable
-            @keyup.enter="handleFilter"
-            @clear="handleFilter"
-          >
-            <template #prefix>
-              <el-icon><Search /></el-icon>
-            </template>
-          </el-input>
-        </div>
+    <FilterBar>
+      <el-input
+        v-model="query.keyword"
+        placeholder="Search complaints"
+        class="fb-search"
+        prefix-icon="Search"
+        clearable
+        @keyup.enter="handleFilter"
+        @clear="handleFilter"
+      />
+      <el-select v-model="query.status" placeholder="Any status" clearable @change="handleFilter">
+        <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
+      </el-select>
+      <el-button icon="Search" @click="handleFilter">Search</el-button>
+      <template #actions>
+        <el-button type="primary" icon="Plus" @click="handleCreate">Add complaint</el-button>
+      </template>
+    </FilterBar>
 
-        <!-- Filter Controls -->
-        <div class="filter-controls">
-          <el-select v-model="query.status" placeholder="Status" clearable class="status-select" @change="handleFilter">
-            <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
-          </el-select>
-        </div>
-      </div>
+    <el-card shadow="never" class="table-card">
+      <el-table v-loading="loading" :data="list" fit highlight-current-row style="width: 100%">
+        <el-table-column align="center" label="ID" width="80">
+          <template #default="scope">
+            <span>{{ scope.row.id }}</span>
+          </template>
+        </el-table-column>
 
-      <!-- Action Buttons -->
-      <div class="action-section">
-        <el-button-group class="action-button-group">
-          <el-tooltip content="Search" placement="top">
-            <el-button type="primary" class="action-btn" @click="handleFilter">
-              <el-icon><Search /></el-icon>
-            </el-button>
-          </el-tooltip>
-          <el-tooltip content="Add Complaint" placement="top">
-            <el-button type="success" class="action-btn" @click="handleCreate">
-              <el-icon><Plus /></el-icon>
-            </el-button>
-          </el-tooltip>
-        </el-button-group>
-      </div>
-    </div>
+        <el-table-column align="center" label="Title" min-width="150">
+          <template #default="scope">
+            <span>{{ scope.row.title }}</span>
+          </template>
+        </el-table-column>
 
-    <el-table v-loading="loading" :data="list" border fit highlight-current-row style="width: 100%">
-      <el-table-column align="center" label="ID" width="80">
-        <template #default="scope">
-          <span>{{ scope.row.id }}</span>
-        </template>
-      </el-table-column>
+        <el-table-column align="center" label="Student" min-width="120">
+          <template #default="scope">
+            <span>{{ scope.row.student?.name || 'N/A' }}</span>
+          </template>
+        </el-table-column>
 
-      <el-table-column align="center" label="Title" min-width="150">
-        <template #default="scope">
-          <span>{{ scope.row.title }}</span>
-        </template>
-      </el-table-column>
+        <el-table-column align="center" label="Teacher" min-width="120">
+          <template #default="scope">
+            <span>{{ scope.row.teacher?.name || 'N/A' }}</span>
+          </template>
+        </el-table-column>
 
-      <el-table-column align="center" label="Student" min-width="120">
-        <template #default="scope">
-          <span>{{ scope.row.student?.name || 'N/A' }}</span>
-        </template>
-      </el-table-column>
+        <el-table-column align="center" label="Status" width="100">
+          <template #default="scope">
+            <el-tag :type="getStatusType(scope.row.status)">
+              {{ formatStatus(scope.row.status) }}
+            </el-tag>
+          </template>
+        </el-table-column>
 
-      <el-table-column align="center" label="Teacher" min-width="120">
-        <template #default="scope">
-          <span>{{ scope.row.teacher?.name || 'N/A' }}</span>
-        </template>
-      </el-table-column>
+        <el-table-column align="center" label="Priority" width="100">
+          <template #default="scope">
+            <el-tag :type="getPriorityType(scope.row.priority)">
+              {{ scope.row.priority.toUpperCase() }}
+            </el-tag>
+          </template>
+        </el-table-column>
 
-      <el-table-column align="center" label="Status" width="100">
-        <template #default="scope">
-          <el-tag :type="getStatusType(scope.row.status)">
-            {{ formatStatus(scope.row.status) }}
-          </el-tag>
-        </template>
-      </el-table-column>
-
-      <el-table-column align="center" label="Priority" width="100">
-        <template #default="scope">
-          <el-tag :type="getPriorityType(scope.row.priority)">
-            {{ scope.row.priority.toUpperCase() }}
-          </el-tag>
-        </template>
-      </el-table-column>
-
-      <el-table-column align="center" label="Created" width="120">
-        <template #default="scope">
-          <span>{{ parseTimeMethod(scope.row.created_at, '{m}/{d}/{y}') }}</span>
-        </template>
-      </el-table-column>      
-      <el-table-column align="center" label="Actions" width="130">
-        <template #default="scope">
-          <div class="action-btns">
-            <el-tooltip content="Edit" placement="top">
-              <el-button type="primary" size="small" circle @click="handleEdit(scope.row)">
-                <el-icon><Edit /></el-icon>
-              </el-button>
-            </el-tooltip>
-            <el-tooltip content="View" placement="top">
-              <el-button type="info" size="small" circle @click="handleView(scope.row)">
-                <el-icon><View /></el-icon>
-              </el-button>
-            </el-tooltip>
-            <el-tooltip content="Delete" placement="top">
-              <el-button type="danger" size="small" circle @click="handleDelete(scope.row)">
-                <el-icon><Delete /></el-icon>
-              </el-button>
-            </el-tooltip>
-          </div>
-        </template>
-      </el-table-column>
-    </el-table>
-
-    <pagination v-show="total > 0" :total="total" :page.sync="query.page" :limit.sync="query.limit" @pagination="getList" />
+        <el-table-column align="center" label="Created" width="120">
+          <template #default="scope">
+            <span>{{ parseTimeMethod(scope.row.created_at, '{m}/{d}/{y}') }}</span>
+          </template>
+        </el-table-column>      
+        <el-table-column align="center" label="Actions" width="130">
+          <template #default="scope">
+            <div class="action-btns">
+              <el-tooltip content="Edit" placement="top">
+                <el-button type="primary" size="small" circle @click="handleEdit(scope.row)">
+                  <el-icon><Edit /></el-icon>
+                </el-button>
+              </el-tooltip>
+              <el-tooltip content="View" placement="top">
+                <el-button type="info" size="small" circle @click="handleView(scope.row)">
+                  <el-icon><View /></el-icon>
+                </el-button>
+              </el-tooltip>
+              <el-tooltip content="Delete" placement="top">
+                <el-button type="danger" size="small" circle @click="handleDelete(scope.row)">
+                  <el-icon><Delete /></el-icon>
+                </el-button>
+              </el-tooltip>
+            </div>
+          </template>
+        </el-table-column>
+      </el-table>
+      <pagination v-show="total > 0" :total="total" :page.sync="query.page" :limit.sync="query.limit" @pagination="getList" />
+    </el-card>
 
     <!-- Add/Edit Dialog -->
     <el-dialog :title="dialogTitle" v-model="dialogVisible" width="800px">
@@ -481,81 +457,6 @@ export default {
 </script>
 
 <style scoped>
-/* Compact filter header — mirrors Student List */
-.compact-filter-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  background: white;
-  padding: 12px 20px;
-  border-radius: 8px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-  margin-bottom: 16px;
-  border: 1px solid #e4e7ed;
-}
-
-.filter-section {
-  display: flex;
-  gap: 16px;
-  align-items: center;
-  flex: 1;
-  flex-wrap: wrap;
-}
-
-.search-controls {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-}
-
-.search-input {
-  width: 280px;
-  min-width: 200px;
-}
-
-.filter-controls {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-}
-
-.status-select {
-  width: 150px;
-  min-width: 150px;
-}
-
-.action-section {
-  display: flex;
-  align-items: center;
-  margin-left: 16px;
-}
-
-.action-button-group {
-  display: flex;
-  gap: 0;
-  border-radius: 6px;
-  overflow: hidden;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-}
-
-.action-btn {
-  border-radius: 0;
-  border-right: 1px solid rgba(255, 255, 255, 0.3);
-  font-weight: 500;
-  transition: all 0.3s ease;
-  min-width: 44px;
-  height: 36px;
-}
-
-.action-btn:last-child {
-  border-right: none;
-}
-
-.action-btn:hover {
-  transform: translateY(-1px);
-  z-index: 1;
-}
-
 /* Table row action buttons */
 .action-btns {
   display: flex;

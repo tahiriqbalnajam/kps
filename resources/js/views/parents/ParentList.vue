@@ -1,153 +1,123 @@
 <template>
   <div class="app-container">
-    <div class="filter-container">
-        <head-controls>
-            <div class="header-flex">
-              <div class="header-left">
-                <el-select v-model="query.filtercol" placeholder="Class" class="filter-item">
-                  <el-option v-for="filter in filtercol" :key="filter.col" :label="filter.display" :value="filter.col" />
-                </el-select>
-                <el-input v-model="query.keyword" placeholder="Parent info" class="filter-item" v-on:input="debounceInput" />
-                <el-button class="filter-item" type="primary" :icon="Search" @click="handleFilter">
-                  {{ $t('table.search') }}
-                </el-button>
-                <el-checkbox v-model="query.has_app" @change="handleFilter" border class="filter-item">
-                  App Installed
-                </el-checkbox>
-              </div>
-              <div class="header-right">
-                <el-button-group>
-                  <el-tooltip content="Add Parent" placement="top">
-                    <el-button type="info" @click="addparentpop = true">
-                      <el-icon :size="15"><Plus /></el-icon>
-                    </el-button>
-                  </el-tooltip>
-                  <el-tooltip content="Bulk Generate User Accounts" placement="top">
-                    <el-button type="success" @click="handleBulkCreateAccounts">
-                      <el-icon><User /></el-icon>
-                    </el-button>
-                  </el-tooltip>
-                  <el-tooltip content="Download Login Credentials" placement="top">
-                    <el-button :loading="credentialsLoading" type="warning" @click="handleDownloadCredentials">
-                      <el-icon><Key /></el-icon>
-                    </el-button>
-                  </el-tooltip>
-                  <el-tooltip content="Export to Excel" placement="top">
-                    <el-button :loading="downloadLoading" type="danger" @click="handleDownload">
-                      <el-icon><Download /></el-icon>
-                    </el-button>
-                  </el-tooltip>
-                </el-button-group>
-              </div>
-            </div>
-        </head-controls>
-    </div>
-    <el-table
-      :data="parents"
-      style="width: 100%"
-       max-height="450"
-    >
-      <el-table-column label="Name" prop="name" />
-      <el-table-column label="Phone" prop="phone" />
-      <el-table-column label="Address" prop="address" show-overflow-tooltip />
-      <el-table-column label="CNIC" prop="cnic" />
-      <el-table-column label="User Account">
-        <template #default="scope">
-          <router-link
-            v-if="scope.row.user"
-            :to="`/administrator/users/edit/${scope.row.user.id}`"
-            class="user-account-link"
-          >
-            {{ scope.row.user.email }}
-          </router-link>
-          <el-button
-            v-else
-            size="mini"
-            type="warning"
-            @click="handleCreateAccount(scope.row)"
-          >Create Account</el-button>
-        </template>
-      </el-table-column>
-      <el-table-column label="Children" prop="children">
-        <template #default="scope">
-          <el-table :data="scope.row.students" size="small" :row-class-name="studentRowClassName">
-            <el-table-column type="index"/>
-            <el-table-column property="name" label="Name">
-              <template #default="studentScope">
-                <span class="student-name-cell">
-                  <router-link
-                    :to="`/students/report/${studentScope.row.id}`"
-                    class="student-link"
-                  >
-                    {{ studentScope.row.name }}
-                  </router-link>
-                  <el-tag
-                    v-if="studentScope.row.status !== 'enable'"
-                    size="small"
-                    type="info"
-                    class="inactive-tag"
-                  >Inactive</el-tag>
-                </span>
-              </template>
-            </el-table-column>
-            <el-table-column property="stdclasses.name" label="Class" />
-          </el-table>
-        </template>
-      </el-table-column>
-      <el-table-column align="right">
-        <template #header="scope">
-          <el-input ref="search" v-model="query.keyword" size="mini" placeholder="Type to search"  v-on:input="debounceInput" />
-        </template>
-        <template #default="scope">
-          <el-button-group>
+    <FilterBar>
+      <el-select v-model="query.filtercol" placeholder="Search by" style="width: 130px">
+        <el-option v-for="filter in filtercol" :key="filter.col" :label="filter.display" :value="filter.col" />
+      </el-select>
+      <el-input v-model="query.keyword" placeholder="Search parents" class="fb-search" prefix-icon="Search" clearable @input="debounceInput" @keyup.enter="handleFilter" />
+      <el-checkbox v-model="query.has_app" border @change="handleFilter">App installed</el-checkbox>
+      <template #actions>
+        <el-button icon="User" @click="handleBulkCreateAccounts">Create accounts</el-button>
+        <el-button icon="Key" :loading="credentialsLoading" @click="handleDownloadCredentials">Login details</el-button>
+        <el-button icon="Download" :loading="downloadLoading" @click="handleDownload">Export</el-button>
+        <el-button type="primary" icon="Plus" @click="addparentpop = true">Add parent</el-button>
+      </template>
+    </FilterBar>
+    <el-card shadow="never" class="table-card">
+      <el-table
+        :data="parents"
+        style="width: 100%"
+         max-height="450"
+      >
+        <el-table-column label="Name" prop="name" />
+        <el-table-column label="Phone" prop="phone" />
+        <el-table-column label="Address" prop="address" show-overflow-tooltip />
+        <el-table-column label="CNIC" prop="cnic" />
+        <el-table-column label="User Account">
+          <template #default="scope">
+            <router-link
+              v-if="scope.row.user"
+              :to="`/administrator/users/edit/${scope.row.user.id}`"
+              class="user-account-link"
+            >
+              {{ scope.row.user.email }}
+            </router-link>
             <el-button
-              size="small"
-              @click="handleEdit(scope.row.id, scope.row.name)"
-              title="Edit Parent"
-            >
-              <el-icon :size="15"><Edit /></el-icon>
-            </el-button>
-            <el-tooltip
-              v-if="scope.row.students && scope.row.students.length > 0"
-              :content="`Cannot delete: this parent has ${scope.row.students.length} child(ren)`"
-              placement="top"
-            >
-              <el-button size="small" type="danger" disabled>
-                <el-icon :size="15"><Delete /></el-icon>
-              </el-button>
-            </el-tooltip>
-            <el-tooltip
               v-else
-              content="Delete Parent"
-              placement="top"
-            >
+              size="mini"
+              type="warning"
+              @click="handleCreateAccount(scope.row)"
+            >Create Account</el-button>
+          </template>
+        </el-table-column>
+        <el-table-column label="Children" prop="children">
+          <template #default="scope">
+            <el-table :data="scope.row.students" size="small" :row-class-name="studentRowClassName">
+              <el-table-column type="index"/>
+              <el-table-column property="name" label="Name">
+                <template #default="studentScope">
+                  <span class="student-name-cell">
+                    <router-link
+                      :to="`/students/report/${studentScope.row.id}`"
+                      class="student-link"
+                    >
+                      {{ studentScope.row.name }}
+                    </router-link>
+                    <el-tag
+                      v-if="studentScope.row.status !== 'enable'"
+                      size="small"
+                      type="info"
+                      class="inactive-tag"
+                    >Inactive</el-tag>
+                  </span>
+                </template>
+              </el-table-column>
+              <el-table-column property="stdclasses.name" label="Class" />
+            </el-table>
+          </template>
+        </el-table-column>
+        <el-table-column align="right">
+          <template #header="scope">
+            <el-input ref="search" v-model="query.keyword" size="mini" placeholder="Type to search"  v-on:input="debounceInput" />
+          </template>
+          <template #default="scope">
+            <el-button-group>
               <el-button
                 size="small"
-                type="danger"
-                @click="handleDelete(scope.row.id, scope.row.name)"
+                @click="handleEdit(scope.row.id, scope.row.name)"
+                title="Edit Parent"
               >
-                <el-icon :size="15"><Delete /></el-icon>
+                <el-icon :size="15"><Edit /></el-icon>
               </el-button>
-            </el-tooltip>
-          </el-button-group>
-        </template>
-      </el-table-column>
-    </el-table>
-    <div class="demo-pagination-block">
+              <el-tooltip
+                v-if="scope.row.students && scope.row.students.length > 0"
+                :content="`Cannot delete: this parent has ${scope.row.students.length} child(ren)`"
+                placement="top"
+              >
+                <el-button size="small" type="danger" disabled>
+                  <el-icon :size="15"><Delete /></el-icon>
+                </el-button>
+              </el-tooltip>
+              <el-tooltip
+                v-else
+                content="Delete Parent"
+                placement="top"
+              >
+                <el-button
+                  size="small"
+                  type="danger"
+                  @click="handleDelete(scope.row.id, scope.row.name)"
+                >
+                  <el-icon :size="15"><Delete /></el-icon>
+                </el-button>
+              </el-tooltip>
+            </el-button-group>
+          </template>
+        </el-table-column>
+      </el-table>
       <el-pagination
         v-show="total>0"
         v-model:current-page="query.page"
         v-model:page-size="query.limit"
         :page-sizes="[10, 15, 20, 30, 50, 100]"
-        :small="small"
         :disabled="disabled"
-        background="white"
+        background
         layout="total, sizes, prev, pager, next, jumper"
         :total="total"
         @size-change="handleSizeChange"
         @current-change="handleCurrentChange"
       />
-    </div>
+    </el-card>
     <add-parent v-if="addparentpop" :editnowprop="addparentpop" :parentid="parentid" @closePopUp="closePopUp()" />
 
     <el-dialog v-model="createAccountDialog" title="Create User Account" width="400px" :close-on-click-modal="false">
@@ -458,41 +428,6 @@ export default {
 };
 </script>
 <style >
-  .header-flex {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 10px;
-    padding: 0 15px 15px 0;
-  }
-  .header-left {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex-shrink: 0;
-  }
-  .header-left .el-select {
-    width: 120px;
-  }
-  .header-left .el-input {
-    width: 180px;
-  }
-  .header-left .el-select,
-  .header-left .el-input,
-  .header-left .el-button,
-  .header-left .el-checkbox {
-    flex-shrink: 0;
-  }
-  .header-left .el-checkbox.is-bordered {
-    height: 32px;
-    padding: 0 12px;
-  }
-  .header-right {
-    display: flex;
-    align-items: center;
-    flex-shrink: 0;
-  }
   .el-drawer__body {
     flex: 1;
     padding: 20px;

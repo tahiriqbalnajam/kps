@@ -1,27 +1,20 @@
 <template>
   <div class="app-container">
-    <div class="filter-container">
-      <head-controls>
-        <el-row>
-          <el-col :span="5">
-            <el-form-item>
-              <el-date-picker
-              v-model="query.date"
-              type="date"
-              format="DD MMM, YYYY"
-              value-format="YYYY-MM-DD"
-              placeholder="Pick a day"
-              @change="getAttendanceByDate()"/>
-            </el-form-item>
-          </el-col>
-          <el-col :span="5">
-            <el-button type="primary" :loading="loading" :disabled="attendance.teachers.length <= 0 || isSelectedDateSunday" @click="submitAttendance">
-              {{ loading ? 'Submitting ...' : 'Save Attendance' }}
-            </el-button>
-          </el-col>
-        </el-row>
-      </head-controls>
-      </div>
+    <FilterBar>
+      <el-date-picker
+        v-model="query.date"
+        type="date"
+        format="DD MMM, YYYY"
+        value-format="YYYY-MM-DD"
+        placeholder="Pick a day"
+        @change="getAttendanceByDate()"
+      />
+      <template #actions>
+        <el-button type="primary" icon="Check" :loading="loading" :disabled="attendance.teachers.length <= 0 || isSelectedDateSunday" @click="submitAttendance">
+          {{ loading ? 'Saving...' : 'Save attendance' }}
+        </el-button>
+      </template>
+    </FilterBar>
     
     <!-- Sunday Warning Message -->
     <div v-if="isSelectedDateSunday" class="sunday-warning">
@@ -34,41 +27,43 @@
         style="margin-bottom: 20px;"
       />
     </div>
-    <el-table
-      :data="attendance.teachers"
-      style="width: 100%"
-      :stripe="true"
-      :border="true"
-      empty-text="Select a class first!"
-      :row-class-name="tableRowClassName"
-    >
-      <el-table-column label="Overwrite" width="100" align="center">
-        <template #default="scope">
-          <el-checkbox 
-            v-model="scope.row.overwrite"
-            :disabled="!scope.row.hasExistingAttendance"
-          />
-          <el-tooltip 
-            v-if="scope.row.hasExistingAttendance" 
-            content="This teacher already has attendance marked for this date" 
-            placement="top"
-          >
-            <el-icon class="existing-attendance-icon"><Warning /></el-icon>
-          </el-tooltip>
-        </template>
-      </el-table-column>
-      <el-table-column label="Teacher Name" prop="name" />
-      <el-table-column label="Attendance">
-        <template #default="scope">
-          <el-radio-group v-model="scope.row.attendance" size="small" text-color="" :fill="(scope.row.attendance == 'present') ? '#67c23a' : (scope.row.attendance == 'absent') ? '#f56c6c' : '#909399'">
-            <el-radio-button label="present" />
-            <el-radio-button label="absent" />
-            <el-radio-button label="leave" />
-            <el-radio-button label="holiday" />
-          </el-radio-group>
-        </template>
-      </el-table-column>
-    </el-table>
+    <el-card shadow="never" class="table-card">
+      <el-table
+        :data="attendance.teachers"
+        style="width: 100%"
+        :stripe="true"
+        :border="true"
+        empty-text="Select a class first!"
+        :row-class-name="tableRowClassName"
+      >
+        <el-table-column label="Overwrite" width="100" align="center">
+          <template #default="scope">
+            <el-checkbox 
+              v-model="scope.row.overwrite"
+              :disabled="!scope.row.hasExistingAttendance"
+            />
+            <el-tooltip 
+              v-if="scope.row.hasExistingAttendance" 
+              content="This teacher already has attendance marked for this date" 
+              placement="top"
+            >
+              <el-icon class="existing-attendance-icon"><Warning /></el-icon>
+            </el-tooltip>
+          </template>
+        </el-table-column>
+        <el-table-column label="Teacher Name" prop="name" />
+        <el-table-column label="Attendance">
+          <template #default="scope">
+            <el-radio-group v-model="scope.row.attendance" size="small" text-color="" :fill="(scope.row.attendance == 'present') ? '#67c23a' : (scope.row.attendance == 'absent') ? '#f56c6c' : '#909399'">
+              <el-radio-button label="present" />
+              <el-radio-button label="absent" />
+              <el-radio-button label="leave" />
+              <el-radio-button label="holiday" />
+            </el-radio-group>
+          </template>
+        </el-table-column>
+      </el-table>
+    </el-card>
   </div>
 </template>
 <script>

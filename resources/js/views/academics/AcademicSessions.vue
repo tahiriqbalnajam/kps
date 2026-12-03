@@ -2,22 +2,20 @@
   <div class="app-container">
 
     <!-- Header bar -->
-    <div class="filter-container">
+    <FilterBar>
       <el-input
         v-model="query.keyword"
-        placeholder="Search sessions..."
-        style="width:220px;"
+        placeholder="Search sessions"
+        class="fb-search"
+        prefix-icon="Search"
         clearable
         @input="debounceSearch"
         @clear="getList"
-      >
-        <template #prefix><el-icon><Search /></el-icon></template>
-      </el-input>
-
-      <el-button type="primary" style="margin-left:10px;" @click="openDrawer()">
-        <el-icon class="el-icon--left"><Plus /></el-icon> Add Session
-      </el-button>
-    </div>
+      />
+      <template #actions>
+        <el-button type="primary" icon="Plus" @click="openDrawer()">Add session</el-button>
+      </template>
+    </FilterBar>
 
     <!-- Active session banner -->
     <el-alert
@@ -53,69 +51,70 @@
     />
 
     <!-- Table -->
-    <el-table v-loading="listLoading" :data="sessions" border style="width:100%;">
+    <el-card shadow="never" class="table-card">
+      <el-table v-loading="listLoading" :data="sessions" style="width:100%;">
 
-      <el-table-column label="#" prop="id" width="60" align="center" />
+        <el-table-column label="#" prop="id" width="60" align="center" />
 
-      <el-table-column label="Session Name" min-width="160">
-        <template #default="{ row }">
-          {{ row.name }}
-          <el-tag v-if="row.is_active" type="success" size="small" style="margin-left:8px;">Active</el-tag>
-        </template>
-      </el-table-column>
+        <el-table-column label="Session Name" min-width="160">
+          <template #default="{ row }">
+            {{ row.name }}
+            <el-tag v-if="row.is_active" type="success" size="small" style="margin-left:8px;">Active</el-tag>
+          </template>
+        </el-table-column>
 
-      <el-table-column label="Start Date" width="130" align="center">
-        <template #default="{ row }">{{ row.start_date ? formatDate(row.start_date) : '—' }}</template>
-      </el-table-column>
+        <el-table-column label="Start Date" width="130" align="center">
+          <template #default="{ row }">{{ row.start_date ? formatDate(row.start_date) : '—' }}</template>
+        </el-table-column>
 
-      <el-table-column label="End Date" width="130" align="center">
-        <template #default="{ row }">{{ row.end_date ? formatDate(row.end_date) : '—' }}</template>
-      </el-table-column>
+        <el-table-column label="End Date" width="130" align="center">
+          <template #default="{ row }">{{ row.end_date ? formatDate(row.end_date) : '—' }}</template>
+        </el-table-column>
 
-      <el-table-column label="Description" min-width="180">
-        <template #default="{ row }">{{ row.description || '—' }}</template>
-      </el-table-column>
+        <el-table-column label="Description" min-width="180">
+          <template #default="{ row }">{{ row.description || '—' }}</template>
+        </el-table-column>
 
-      <el-table-column label="Actions" width="240" align="center">
-        <template #default="{ row }">
-          <!-- Set Active button (hidden when already active) -->
-          <el-button
-            v-if="!row.is_active"
-            size="small"
-            type="success"
-            @click="handleSetActive(row)"
-          >
-            <el-icon class="el-icon--left"><CircleCheck /></el-icon>Set Active
-          </el-button>
-          <el-tag v-else type="success" size="small">Current</el-tag>
+        <el-table-column label="Actions" width="240" align="center">
+          <template #default="{ row }">
+            <!-- Set Active button (hidden when already active) -->
+            <el-button
+              v-if="!row.is_active"
+              size="small"
+              type="success"
+              @click="handleSetActive(row)"
+            >
+              <el-icon class="el-icon--left"><CircleCheck /></el-icon>Set Active
+            </el-button>
+            <el-tag v-else type="success" size="small">Current</el-tag>
 
-          <el-button size="small" style="margin-left:6px;" @click="openDrawer(row)">
-            <el-icon><Edit /></el-icon>
-          </el-button>
+            <el-button size="small" style="margin-left:6px;" @click="openDrawer(row)">
+              <el-icon><Edit /></el-icon>
+            </el-button>
 
-          <el-button
-            size="small"
-            type="danger"
-            style="margin-left:6px;"
-            :disabled="row.is_active"
-            :title="row.is_active ? 'Cannot delete active session' : 'Delete'"
-            @click="handleDelete(row)"
-          >
-            <el-icon><Delete /></el-icon>
-          </el-button>
-        </template>
-      </el-table-column>
+            <el-button
+              size="small"
+              type="danger"
+              style="margin-left:6px;"
+              :disabled="row.is_active"
+              :title="row.is_active ? 'Cannot delete active session' : 'Delete'"
+              @click="handleDelete(row)"
+            >
+              <el-icon><Delete /></el-icon>
+            </el-button>
+          </template>
+        </el-table-column>
 
-    </el-table>
-
-    <pagination
-      v-show="total > 0"
-      :total="total"
-      :page.sync="query.page"
-      :limit.sync="query.limit"
-      @pagination="getList"
-      style="margin-top:12px;"
-    />
+      </el-table>
+      <pagination
+        v-show="total > 0"
+        :total="total"
+        :page.sync="query.page"
+        :limit.sync="query.limit"
+        @pagination="getList"
+        style="margin-top:12px;"
+      />
+    </el-card>
 
     <!-- Add / Edit Drawer -->
     <el-drawer
@@ -383,10 +382,3 @@ export default {
 }
 </script>
 
-<style scoped>
-.filter-container {
-  display: flex;
-  align-items: center;
-  margin-bottom: 16px;
-}
-</style>

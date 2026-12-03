@@ -1,83 +1,71 @@
 <template>
   <div class="app-container">
-    <div class="filter-container">
-      <el-button type="success" @click="editnow = true">
-        <el-icon><Plus /></el-icon>
-        Add SMS
-      </el-button>
-      <el-button-group style="margin-left: 10px;">
-        <el-button type="success" :loading="sendsmsloading" @click="sendSMS()">
-        <el-icon><Message /></el-icon>  Send All
-        </el-button>
-        <!-- <el-button type="primary" :disabled="multipleSelection.length === 0" :loading="sendsmsloading" @click="sendSelectedSMS">
-        Send Selected
-        </el-button> -->
-      </el-button-group>
-      <el-button-group style="margin-left: 10px;">
-        <el-button type="danger" :loading="sendsmsloading" @click="deleteAll()">
-          <el-icon><Delete /></el-icon> Delete All
-        </el-button>
-        <el-button type="danger" :disabled="multipleSelection.length === 0" @click="handleDelete()">
-          <el-icon><Delete /></el-icon> Delete Selected
-        </el-button>
-      </el-button-group>
-    </div>
-    <el-table
-      :data="list"
-      style="width: 100%"
-      empty-text="No SMS to send"
-      @selection-change="handleSelectionChange"
-    >
-      <el-table-column
-        type="selection"
-        width="55">
-      </el-table-column>
-      <el-table-column label="Phone/Target" prop="phone">
-        <template #default="scope">
-          <span v-if="scope.row.channel === 'push'">{{ scope.row.phone === 'broadcast' ? 'All Users' : (scope.row.student ? scope.row.student.name : scope.row.phone) }}</span>
-          <span v-else>{{ scope.row.phone }}</span>
-        </template>
-      </el-table-column>
-      <el-table-column label="Channel" prop="channel" />
-      <el-table-column label="Student/User" prop="student.name" />
-      <el-table-column label="Message" prop="message" />
-      <el-table-column label="Status" prop="status" />
-      <el-table-column label="Error" prop="api_error" />
-      <el-table-column label="Created Date" prop="created_at">
-        <template #default="scope">
-          {{ formatDate(scope.row.created_at) }}
-        </template>
-      </el-table-column>
-      <el-table-column align="right">
-        <template #header>
-          <el-input ref="search" v-model="query.keyword" size="mini" placeholder="Type to search" v-on:input="debounceInput" />
-        </template>
-        <template #default="scope">
-          <el-button
-            size="mini"
-            @click="handleEdit(scope.row.id, scope.row.name)"
-          >Edit</el-button>
-          <el-button
-            size="mini"
-            type="danger"
-            @click="handleDelete(scope.row.id, scope.row.name)"
-          >Delete</el-button>
-        </template>
-      </el-table-column>
-    </el-table>
-    <el-pagination
-        v-show="total>0"
-        v-model:current-page="query.page"
-        v-model:page-size="query.limit"
-        :page-sizes="[10, 15, 20, 30, 50, 100]"
-        :small="small"
-        :disabled="disabled"
-        background="white"
-        layout="total, sizes, prev, pager, next, jumper"
-        :total="total"
-        @size-change="handleSizeChange"
-        @current-change="handleCurrentChange"
-      />
+    <FilterBar>
+      <span class="fb-note">{{ total }} messages waiting</span>
+      <template #actions>
+        <el-button icon="Delete" :disabled="multipleSelection.length === 0" @click="handleDelete()">Delete selected</el-button>
+        <el-button icon="Delete" :loading="sendsmsloading" @click="deleteAll()">Delete all</el-button>
+        <el-button icon="Plus" @click="editnow = true">Add SMS</el-button>
+        <el-button type="primary" icon="Message" :loading="sendsmsloading" @click="sendSMS()">Send all</el-button>
+      </template>
+    </FilterBar>
+    <el-card shadow="never" class="table-card">
+      <el-table
+        :data="list"
+        style="width: 100%"
+        empty-text="No SMS to send"
+        @selection-change="handleSelectionChange"
+      >
+        <el-table-column
+          type="selection"
+          width="55">
+        </el-table-column>
+        <el-table-column label="Phone/Target" prop="phone">
+          <template #default="scope">
+            <span v-if="scope.row.channel === 'push'">{{ scope.row.phone === 'broadcast' ? 'All Users' : (scope.row.student ? scope.row.student.name : scope.row.phone) }}</span>
+            <span v-else>{{ scope.row.phone }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="Channel" prop="channel" />
+        <el-table-column label="Student/User" prop="student.name" />
+        <el-table-column label="Message" prop="message" />
+        <el-table-column label="Status" prop="status" />
+        <el-table-column label="Error" prop="api_error" />
+        <el-table-column label="Created Date" prop="created_at">
+          <template #default="scope">
+            {{ formatDate(scope.row.created_at) }}
+          </template>
+        </el-table-column>
+        <el-table-column align="right">
+          <template #header>
+            <el-input ref="search" v-model="query.keyword" size="mini" placeholder="Type to search" v-on:input="debounceInput" />
+          </template>
+          <template #default="scope">
+            <el-button
+              size="mini"
+              @click="handleEdit(scope.row.id, scope.row.name)"
+            >Edit</el-button>
+            <el-button
+              size="mini"
+              type="danger"
+              @click="handleDelete(scope.row.id, scope.row.name)"
+            >Delete</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+      <el-pagination
+          v-show="total>0"
+          v-model:current-page="query.page"
+          v-model:page-size="query.limit"
+          :page-sizes="[10, 15, 20, 30, 50, 100]"
+          :disabled="disabled"
+          background
+          layout="total, sizes, prev, pager, next, jumper"
+          :total="total"
+          @size-change="handleSizeChange"
+          @current-change="handleCurrentChange"
+        />
+    </el-card>
     <el-drawer
       title="Edit Record"
       v-model="editnow"

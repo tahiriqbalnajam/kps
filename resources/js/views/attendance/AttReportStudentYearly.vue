@@ -92,32 +92,29 @@
 </script>
 <template>
     <div class="app-container">
-        <div class="filter-container">
-            <head-controls>
-                <el-form-item label="Search Student">
-                    <el-select
-                        v-model="$this.attendance.student_id"
-                        filterable
-                        remote
-                        reserve-keyword
-                        default-first-option
-                        placeholder="Please enter student name"
-                        :remote-method="selectStudent"
-                        :loading="$this.loading"
-                        @change="selectAttandance"
-                        clearable
-                        v-on:input="debounceInput"
-                    >
-                        <el-option
-                        v-for="student in $this.students"
-                            :key="student.id"
-                            :label="student.name + ' - ' +student.stdclasses.name"
-                            :value="student.id"
-                        />
-                    </el-select>
-                </el-form-item>
-            </head-controls>
-        </div>
+        <FilterBar>
+            <el-select
+                v-model="$this.attendance.student_id"
+                class="fb-search"
+                filterable
+                remote
+                reserve-keyword
+                default-first-option
+                placeholder="Search a student by name"
+                :remote-method="selectStudent"
+                :loading="$this.loading"
+                clearable
+                @change="selectAttandance"
+                @input="debounceInput"
+            >
+                <el-option
+                    v-for="student in $this.students"
+                    :key="student.id"
+                    :label="student.name + ' - ' +student.stdclasses.name"
+                    :value="student.id"
+                />
+            </el-select>
+        </FilterBar>
         <div class="chart" id="barchart" :style="{ height: '300px', width: '100%' }" />
     </div>
 </template>

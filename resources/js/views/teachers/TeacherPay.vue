@@ -1,31 +1,21 @@
 <template>
   <div class="app-container">
-     <div class="filter-container">
-         <head-controls>
-          <el-form-item label="Select Month">
-              <el-col :span="4" :sm="6">
-                <el-date-picker
-                    v-model="query.month"
-                    type="month"
-                    format="MMM"
-                    value-format="YYYY-MM-DD"
-                    placeholder="Pick a month"
-                    :disabled-date="disabledDate" 
-                    @change="getPay()"
-                />
-              </el-col>
-              <el-col :span="4">
-                <el-tooltip content="Click to save Salaries" placement="top">
-                  <el-button type="primary" @click="savePay()">
-                    <el-icon><Money /></el-icon> Save Salaries
-                  </el-button>
-                </el-tooltip>
-              </el-col>
-          </el-form-item>
-         </head-controls>
-     </div>
-     <el-card class="box-card">
-      <el-table size="small" :data="teachers" style="width: 100%;" max-height="550" empty-text="Not Generated" show-summary :summary-method="getSummaries">
+    <FilterBar>
+      <el-date-picker
+        v-model="query.month"
+        type="month"
+        format="MMM YYYY"
+        value-format="YYYY-MM-DD"
+        placeholder="Pick a month"
+        :disabled-date="disabledDate"
+        @change="getPay()"
+      />
+      <template #actions>
+        <el-button type="primary" icon="Money" @click="savePay()">Save salaries</el-button>
+      </template>
+    </FilterBar>
+     <el-card shadow="never" class="table-card">
+      <el-table :data="teachers" style="width: 100%;" max-height="550" empty-text="Not Generated" show-summary :summary-method="getSummaries">
         <el-table-column prop="name" label="Teacher"  />
         <el-table-column prop="salary" label="Salary"  />
         <el-table-column prop="working_days" label="Working Days">

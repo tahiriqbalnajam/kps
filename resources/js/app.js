@@ -10,6 +10,7 @@ import App from './views/App.vue'
 import './permission'; // permission control
 import 'bootstrap-icons/font/bootstrap-icons.scss'
 import Icon from './components/Icon/Icon.vue'
+import FilterBar from './components/FilterBar/index.vue'
 import VueLodash from 'vue-lodash'
 import lodash from 'lodash'
 import * as ElementPlusIconsVue from '@element-plus/icons-vue'
@@ -39,5 +40,6 @@ import ElSvgIcon from '@/components/ElSvgIcon.vue'
 app.component('ElSvgIcon', ElSvgIcon)
 
 app.component('Icon', Icon)
+app.component('FilterBar', FilterBar)
 
 app.use(router).mount('#app')

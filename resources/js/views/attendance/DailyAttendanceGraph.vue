@@ -1,30 +1,21 @@
 <template>
   <div class="app-container">
-    <div class="filter-container">
+    <FilterBar>
       <el-date-picker
         v-model="dateRange"
         type="daterange"
-        range-separator="To"
+        range-separator="to"
         start-placeholder="Start date"
         end-placeholder="End date"
-        :picker-options="pickerOptions"
         @change="fetchData"
       />
-      <el-button
-        class="filter-item"
-        style="margin-left: 10px;"
-        type="primary"
-        icon="el-icon-refresh"
-        @click="fetchData"
-      >
-        Refresh
-      </el-button>
-    </div>
+      <template #actions>
+        <el-button icon="Refresh" @click="fetchData">Refresh</el-button>
+      </template>
+    </FilterBar>
 
-    <el-card>
-      <div slot="header" class="clearfix">
-        <span>Daily Attendance Statistics</span>
-      </div>
+    <el-card shadow="never">
+      <template #header>Daily attendance</template>
       <div v-loading="loading" class="chart-container">
         <canvas id="attendanceChart" height="400"></canvas>
       </div>
@@ -177,10 +168,5 @@ export default {
   position: relative;
   height: 400px;
   width: 100%;
-}
-.filter-container {
-  padding-bottom: 10px;
-  display: flex;
-  align-items: center;
 }
 </style>

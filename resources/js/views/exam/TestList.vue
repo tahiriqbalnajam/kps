@@ -255,39 +255,23 @@
 </script>
 <template>
   <div class="app-container">
-    <div class="filter-container">
-      <head-controls>
-        <el-row :gutter="20">
-            <el-col :span="6">
-              <el-form-item>
-                <el-select v-model="query.filter.class_id" placeholder="Select class" clearable  class="filter-item" @change="handleFilter">
-                  <el-option v-for="item in classes" :key="item.id" :label="upperFirst(item.name)" :value="item.id" />
-                </el-select>
-              </el-form-item>
-            </el-col>
-            <el-col :span="6">
-              <el-select v-model="query.filter.subject_id" placeholder="Select Subject" clearable class="filter-item" @change="handleFilter">
-                <el-option v-for="item in subjects" :key="item.id" :label="upperFirst(item.title)" :value="item.id" />
-              </el-select>
-            </el-col>
-            <el-col :span="6">
-              <el-select v-model="query.filter.teacher_id" placeholder="Select Teacher" clearable class="filter-item" @change="handleFilter">
-                <el-option v-for="item in teachers" :key="item.id" :label="upperFirst(item.name)" :value="item.id" />
-              </el-select>
-            </el-col>
-            <el-col :span="2">
-              <el-tooltip content="Add Test" placement="top">
-                <el-button class="filter-item" style="margin-left: 10px;" type="success" @click="openPopup(null)">
-                  <el-icon><Plus /></el-icon>
-                </el-button>
-              </el-tooltip>
-            </el-col>
-        </el-row>
-      </head-controls>
-    </div>
-    <el-card class="box-card">
+    <FilterBar>
+      <el-select v-model="query.filter.class_id" placeholder="All classes" clearable @change="handleFilter">
+        <el-option v-for="item in classes" :key="item.id" :label="upperFirst(item.name)" :value="item.id" />
+      </el-select>
+      <el-select v-model="query.filter.subject_id" placeholder="All subjects" clearable @change="handleFilter">
+        <el-option v-for="item in subjects" :key="item.id" :label="upperFirst(item.title)" :value="item.id" />
+      </el-select>
+      <el-select v-model="query.filter.teacher_id" placeholder="All teachers" clearable @change="handleFilter">
+        <el-option v-for="item in teachers" :key="item.id" :label="upperFirst(item.name)" :value="item.id" />
+      </el-select>
+      <template #actions>
+        <el-button type="primary" icon="Plus" @click="openPopup(null)">Add test</el-button>
+      </template>
+    </FilterBar>
+    <el-card shadow="never" class="table-card">
       <testing />
-      <el-table :data="testslist" :max-height="tableHeight" style="width: 100%" v-loading="listloading" size="small">
+      <el-table :data="testslist" :max-height="tableHeight" style="width: 100%" v-loading="listloading">
         <el-table-column prop="title" label="Title"  />
         <el-table-column prop="class.name" label="Class"  />
         <el-table-column prop="section.name" label="Section"  />
@@ -338,9 +322,8 @@
         v-model:current-page="query.page"
         v-model:page-size="query.limit"
         :page-sizes="[10, 15, 20, 30, 50, 100]"
-        :small="small"
         :disabled="disabled"
-        background="white"
+        background
         layout="total, sizes, prev, pager, next, jumper"
         :total="total"
         @size-change="handleSizeChange"

@@ -1,171 +1,166 @@
 <template>
   <div class="app-container">
-    <div class="filter-container">
-      <el-button :icon="Plus" class="filter-item" style="margin-left: 10px;" type="success" @click="addstdclasspop = true">
-        Add Class
-      </el-button>
-      <div style="margin-left: 20px; display: inline-block;">
-        <span style="font-weight: 600; margin-right: 10px;">Sort:</span>
-        <el-button size="small" type="primary" @click="toggleSortPriority('asc')">Priority Asc</el-button>
-        <el-button size="small" type="primary" @click="toggleSortPriority('desc')">Priority Desc</el-button>
-        <el-button size="small" @click="toggleSortPriority(null)">Default</el-button>
-      </div>
-      <div style="margin-left: 20px; display: inline-block;">
-        <span style="font-weight: 600; margin-right: 10px;">Status:</span>
-        <el-select v-model="query.status" size="small" style="width: 110px;" @change="getList">
-          <el-option label="Enabled" value="enable" />
-          <el-option label="Disabled" value="disable" />
-          <el-option label="All" value="all" />
-        </el-select>
-      </div>
-    </div>
-    <el-table
-      :data="displayedClasses"
-      style="width: 100%"
-      max-height="500"
-      size="small"
-      stripe
-      highlight-current-row
-      row-key="id"
-    >
-      <el-table-column width="50">
-        <template #default="scope">
-          <el-icon class="drag-handle" style="cursor: move; font-size: 18px;">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M9 3h2v2H9V3zm4 0h2v2h-2V3zM9 7h2v2H9V7zm4 0h2v2h-2V7zm-4 4h2v2H9v-2zm4 0h2v2h-2v-2zm-4 4h2v2H9v-2zm4 0h2v2h-2v-2zm-4 4h2v2H9v-2zm4 0h2v2h-2v-2z"/>
-            </svg>
-          </el-icon>
-        </template>
-      </el-table-column>
-      <el-table-column type="expand">
-        <template #default="props">
-          <div class="sections-container">
-            <div class="sections-header">
-              <h4>Sections</h4>
-              <el-button 
-                size="mini" 
-                type="primary" 
-                @click="openAddSection(props.row.id)"
+    <FilterBar>
+      <el-select v-model="query.status" placeholder="Status" @change="getList">
+        <el-option label="Enabled" value="enable" />
+        <el-option label="Disabled" value="disable" />
+        <el-option label="All classes" value="all" />
+      </el-select>
+      <el-select :model-value="sortOrder || ''" placeholder="Sort" @change="v => toggleSortPriority(v || null)">
+        <el-option label="Default order" value="" />
+        <el-option label="Priority, low to high" value="asc" />
+        <el-option label="Priority, high to low" value="desc" />
+      </el-select>
+      <template #actions>
+        <el-button type="primary" icon="Plus" @click="addstdclasspop = true">Add class</el-button>
+      </template>
+    </FilterBar>
+    <el-card shadow="never" class="table-card">
+      <el-table
+        :data="displayedClasses"
+        style="width: 100%"
+        max-height="500"
+        size="small"
+        highlight-current-row
+        row-key="id"
+      >
+        <el-table-column width="50">
+          <template #default="scope">
+            <el-icon class="drag-handle" style="cursor: move; font-size: 18px;">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M9 3h2v2H9V3zm4 0h2v2h-2V3zM9 7h2v2H9V7zm4 0h2v2h-2V7zm-4 4h2v2H9v-2zm4 0h2v2h-2v-2zm-4 4h2v2H9v-2zm4 0h2v2h-2v-2zm-4 4h2v2H9v-2zm4 0h2v2h-2v-2z"/>
+              </svg>
+            </el-icon>
+          </template>
+        </el-table-column>
+        <el-table-column type="expand">
+          <template #default="props">
+            <div class="sections-container">
+              <div class="sections-header">
+                <h4>Sections</h4>
+                <el-button 
+                  size="mini" 
+                  type="primary" 
+                  @click="openAddSection(props.row.id)"
+                >
+                  <el-icon><Plus style="margin-right: 8px"/></el-icon> Add Section
+                </el-button>
+              </div>
+              <el-table 
+                v-if="props.row.sections && props.row.sections.length > 0"
+                :data="props.row.sections"
+                style="width: 100%"
+                border
+                size="small"
+                fit
               >
-                <el-icon><Plus style="margin-right: 8px"/></el-icon> Add Section
+                <el-table-column label="ID" prop="id" width="60" />
+                <el-table-column label="Name" prop="name" />
+                <el-table-column label="Total Students" prop="students_count" />
+                <el-table-column label="Boys" prop="males_count" />
+                <el-table-column label="Girls" prop="females_count" />
+                <el-table-column align="right">
+                  <template #default="scope">
+                    <el-switch
+                      v-model="scope.row.status"
+                      active-value="enable"
+                      inactive-value="disable"
+                      class="cls-status-switch"
+                      style="margin-right: 8px;"
+                      @change="(val) => handleToggleSectionStatus(scope.row, val)"
+                    />
+                    <el-tooltip content="Edit Section" placement="top">
+                      <el-button
+                        size="small"
+                        type="primary"
+                        plain
+                        @click="handleEditSection(scope.row.id)"
+                      >
+                        <el-icon><Edit /></el-icon>
+                      </el-button>
+                    </el-tooltip>
+                    <el-tooltip content="Delete Section" placement="top">
+                      <el-button
+                        size="small"
+                        type="danger"
+                        plain
+                        @click="handleDeleteSection(scope.row.id, scope.row.name)"
+                      >
+                        <el-icon><Delete /></el-icon>
+                      </el-button>
+                    </el-tooltip>
+                  </template>
+                </el-table-column>
+              </el-table>
+              <div v-else class="no-sections">
+                No sections available for this class
+              </div>
+            </div>
+          </template>
+        </el-table-column>
+        <el-table-column label="ID" prop="id" />
+        <el-table-column label="Name" prop="name" />
+        <el-table-column label="Priority" width="100">
+          <template #default="scope">
+            <strong>{{ scope.row.priority || 0 }}</strong>
+          </template>
+        </el-table-column>
+        <el-table-column label="Total Students">
+          <template #default="scope">
+            {{ getTotalStudents(scope.row) }}
+          </template>
+        </el-table-column>
+        <el-table-column label="Boys" prop="males_count" />
+        <el-table-column label="Girls" prop="females_count" />
+        <el-table-column align="right">
+          <template #header="scope">
+            <el-input ref="search" v-model="query.keyword" size="mini" placeholder="Type to search" v-on:input="debounceInput" />
+          </template>
+          <template #default="scope">
+            <el-switch
+              v-model="scope.row.status"
+              active-value="enable"
+              inactive-value="disable"
+              class="cls-status-switch"
+              style="margin-right: 8px;"
+              @change="(val) => handleToggleStatus(scope.row, val)"
+            />
+            <el-tooltip content="Edit Class" placement="top">
+              <el-button
+                size="small"
+                type="primary"
+                plain
+                @click="handleEdit(scope.row.id, scope.row.name)"
+              >
+                <el-icon><Edit /></el-icon>
               </el-button>
-            </div>
-            <el-table 
-              v-if="props.row.sections && props.row.sections.length > 0"
-              :data="props.row.sections"
-              style="width: 100%"
-              border
-              size="small"
-              stripe
-              fit
-            >
-              <el-table-column label="ID" prop="id" width="60" />
-              <el-table-column label="Name" prop="name" />
-              <el-table-column label="Total Students" prop="students_count" />
-              <el-table-column label="Boys" prop="males_count" />
-              <el-table-column label="Girls" prop="females_count" />
-              <el-table-column align="right">
-                <template #default="scope">
-                  <el-switch
-                    v-model="scope.row.status"
-                    active-value="enable"
-                    inactive-value="disable"
-                    class="cls-status-switch"
-                    style="margin-right: 8px;"
-                    @change="(val) => handleToggleSectionStatus(scope.row, val)"
-                  />
-                  <el-tooltip content="Edit Section" placement="top">
-                    <el-button
-                      size="small"
-                      type="primary"
-                      plain
-                      @click="handleEditSection(scope.row.id)"
-                    >
-                      <el-icon><Edit /></el-icon>
-                    </el-button>
-                  </el-tooltip>
-                  <el-tooltip content="Delete Section" placement="top">
-                    <el-button
-                      size="small"
-                      type="danger"
-                      plain
-                      @click="handleDeleteSection(scope.row.id, scope.row.name)"
-                    >
-                      <el-icon><Delete /></el-icon>
-                    </el-button>
-                  </el-tooltip>
-                </template>
-              </el-table-column>
-            </el-table>
-            <div v-else class="no-sections">
-              No sections available for this class
-            </div>
-          </div>
-        </template>
-      </el-table-column>
-      <el-table-column label="ID" prop="id" />
-      <el-table-column label="Name" prop="name" />
-      <el-table-column label="Priority" width="100">
-        <template #default="scope">
-          <strong>{{ scope.row.priority || 0 }}</strong>
-        </template>
-      </el-table-column>
-      <el-table-column label="Total Students">
-        <template #default="scope">
-          {{ getTotalStudents(scope.row) }}
-        </template>
-      </el-table-column>
-      <el-table-column label="Boys" prop="males_count" />
-      <el-table-column label="Girls" prop="females_count" />
-      <el-table-column align="right">
-        <template #header="scope">
-          <el-input ref="search" v-model="query.keyword" size="mini" placeholder="Type to search" v-on:input="debounceInput" />
-        </template>
-        <template #default="scope">
-          <el-switch
-            v-model="scope.row.status"
-            active-value="enable"
-            inactive-value="disable"
-            class="cls-status-switch"
-            style="margin-right: 8px;"
-            @change="(val) => handleToggleStatus(scope.row, val)"
-          />
-          <el-tooltip content="Edit Class" placement="top">
-            <el-button
-              size="small"
-              type="primary"
-              plain
-              @click="handleEdit(scope.row.id, scope.row.name)"
-            >
-              <el-icon><Edit /></el-icon>
-            </el-button>
-          </el-tooltip>
-          <el-tooltip content="Delete Class" placement="top">
-            <el-button
-              size="small"
-              type="danger"
-              plain
-              @click="handleDelete(scope.row.id, scope.row.name)"
-            >
-              <el-icon><Delete /></el-icon>
-            </el-button>
-          </el-tooltip>
-        </template>
-      </el-table-column>
-    </el-table>
-    <el-pagination
-        v-show="total>0"
-        v-model:current-page="query.page"
-        v-model:page-size="query.limit"
-        :page-sizes="[10, 15, 20, 30, 50, 100]"
-        :small="small"
-        :disabled="disabled"
-        background="white"
-        layout="total, sizes, prev, pager, next, jumper"
-        :total="total"
-        @size-change="handleSizeChange"
-        @current-change="handleCurrentChange"
-      />
+            </el-tooltip>
+            <el-tooltip content="Delete Class" placement="top">
+              <el-button
+                size="small"
+                type="danger"
+                plain
+                @click="handleDelete(scope.row.id, scope.row.name)"
+              >
+                <el-icon><Delete /></el-icon>
+              </el-button>
+            </el-tooltip>
+          </template>
+        </el-table-column>
+      </el-table>
+      <el-pagination
+          v-show="total>0"
+          v-model:current-page="query.page"
+          v-model:page-size="query.limit"
+          :page-sizes="[10, 15, 20, 30, 50, 100]"
+          :disabled="disabled"
+          background
+          layout="total, sizes, prev, pager, next, jumper"
+          :total="total"
+          @size-change="handleSizeChange"
+          @current-change="handleCurrentChange"
+        />
+    </el-card>
     <add-class :addeditclassprop="addstdclasspop" :classid="classid" @closeAddClass="closeAddClassPopup()" />
     <add-section 
       v-if="showSectionDialog"

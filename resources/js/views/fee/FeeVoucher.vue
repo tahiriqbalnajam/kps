@@ -1,85 +1,37 @@
 <template>
   <div class="app-container">
-    <!-- Filter Header -->
-    <div class="filter-header">
-      <div class="filter-section">
-        <div class="search-group" style="display: flex; gap: 8px;">
-          <el-select 
-            v-model="query.searchType" 
-            placeholder="Search By" 
-            class="search-type-select"
-            style="width: 140px;"
-            size="default"
-          >
-            <el-option label="Student Name" value="student_name" />
-            <el-option label="Parent Name" value="parent_name" />
-            <el-option label="Admission #" value="admission_number" />
-            <el-option label="Roll No" value="roll_no" />
-            <el-option label="Voucher #" value="voucher_number" />
-          </el-select>
-
-          <el-input 
-            v-model="query.keyword" 
-            placeholder="Search..." 
-            class="search-input" 
-            v-on:input="debounceInput" 
-            clearable
-            size="default"
-            style="width: 200px;"
-          >
-            <template #prefix>
-              <el-icon><Search /></el-icon>
-            </template>
-          </el-input>
-        </div>
-
-        <el-select 
-          v-model="query.class_id" 
-          placeholder="Select Class..." 
-          class="class-select"
-          clearable
-          @change="handleFilter"
-          size="default"
-        >
-          <el-option 
-            v-for="cls in classes" 
-            :key="cls.id" 
-            :label="cls.name" 
-            :value="cls.id" 
-          />
-        </el-select>
-      </div>
-
-      <div class="action-section">
-        <el-button
-          type="primary"
-          @click="openVoucherDialog"
-          :disabled="selectedStudents.length === 0"
-          size="default"
-          class="generate-btn"
-        >
-          <el-icon><Document /></el-icon>
-          Generate Vouchers ({{ selectedStudents.length }})
+        <FilterBar>
+      <el-select v-model="query.searchType" placeholder="Search by" style="width: 140px">
+        <el-option label="Student name" value="student_name" />
+        <el-option label="Parent name" value="parent_name" />
+        <el-option label="Admission #" value="admission_number" />
+        <el-option label="Roll no" value="roll_no" />
+        <el-option label="Voucher #" value="voucher_number" />
+      </el-select>
+      <el-input
+        v-model="query.keyword"
+        placeholder="Search students"
+        class="fb-search"
+        prefix-icon="Search"
+        clearable
+        @input="debounceInput"
+      />
+      <el-select v-model="query.class_id" placeholder="All classes" clearable @change="handleFilter">
+        <el-option v-for="cls in classes" :key="cls.id" :label="cls.name" :value="cls.id" />
+      </el-select>
+      <template #actions>
+        <el-button type="primary" icon="Document" :disabled="selectedStudents.length === 0" @click="openVoucherDialog">
+          Generate vouchers ({{ selectedStudents.length }})
         </el-button>
-      </div>
-    </div>
+      </template>
+    </FilterBar>
 
     <!-- Student List Table -->
-    <el-card class="table-card">
-      <template #header>
-        <div class="card-header">
-          <div class="header-info">
-            <el-icon class="header-icon"><Files /></el-icon>
-            <span class="header-title">Fee Voucher Generation</span>
-            <el-tag v-if="total > 0" type="info" class="total-count">{{ total }} students</el-tag>
-          </div>
-          <div class="selected-info" v-if="selectedStudents.length > 0">
-            <el-tag type="primary" effect="dark">
-              {{ selectedStudents.length }} selected
-            </el-tag>
-          </div>
-        </div>
-      </template>
+    <el-card shadow="never" class="table-card">
+      <div class="table-card__head">
+        <span class="fb-stat">Students <b>{{ total }}</b></span>
+        <span v-if="selectedStudents.length > 0" class="fb-stat is-blue">Selected <b>{{ selectedStudents.length }}</b></span>
+      </div>
 
       <div style="height: 600px; width: 100%">
         <el-auto-resizer>
@@ -95,7 +47,6 @@
         </el-auto-resizer>
       </div>
 
-      <!-- Pagination -->
       <div class="pagination-section">
         <el-pagination
           v-show="total > 0"
@@ -1254,90 +1205,6 @@ export default {
 </script>
 
 <style scoped>
-.app-container {
-  padding: 16px;
-}
-
-/* Filter Header */
-.filter-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  background: white;
-  padding: 16px 20px;
-  border-radius: 8px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-  margin-bottom: 16px;
-}
-
-.filter-section {
-  display: flex;
-  gap: 16px;
-  align-items: center;
-  flex-wrap: wrap;
-}
-
-.class-select,
-.group-select {
-  width: 200px;
-  min-width: 200px;
-}
-
-.search-input {
-  width: 300px;
-  min-width: 250px;
-}
-
-.action-section {
-  margin-left: 16px;
-}
-
-.generate-btn {
-  font-weight: 600;
-  box-shadow: 0 2px 8px rgba(64, 158, 255, 0.3);
-}
-
-.generate-btn:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(64, 158, 255, 0.4);
-}
-
-/* Table Card */
-.table-card {
-  border-radius: 4px;
-}
-
-.card-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.header-info {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.header-icon {
-  font-size: 20px;
-  color: #409eff;
-}
-
-.header-title {
-  font-size: 18px;
-  font-weight: 600;
-  color: #303133;
-}
-
-.total-count {
-  background: linear-gradient(135deg, #409eff, #36a3f7);
-  color: white;
-  border: none;
-  font-weight: 500;
-}
-
-/* Table Styles */
 .voucher-table :deep(.el-table__header th) {
   background: #f8fafc;
   color: #606266;
@@ -1601,28 +1468,6 @@ export default {
 
 /* Responsive Design */
 @media (max-width: 768px) {
-  .filter-header {
-    flex-direction: column;
-    gap: 12px;
-    align-items: stretch;
-  }
-
-  .filter-section {
-    justify-content: center;
-  }
-
-  .action-section {
-    margin-left: 0;
-    text-align: center;
-  }
-
-  .class-select,
-  .group-select,
-  .search-input {
-    width: 100%;
-    min-width: unset;
-  }
-
   .voucher-dialog {
     width: 95% !important;
   }

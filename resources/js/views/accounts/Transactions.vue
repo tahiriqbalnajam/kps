@@ -1,67 +1,58 @@
 <template>
   <div class="app-container">
-    <div class="filter-container">
+    <FilterBar>
       <el-date-picker
         v-model="query.daterange"
         type="daterange"
-        align="right"
         unlink-panels
-        range-separator="To"
+        range-separator="to"
         start-placeholder="Start date"
         end-placeholder="End date"
-        :picker-options="pickerOptions"
         format="DD/MM/YYYY"
         value-format="YYYY-MM-DD"
-        style="width:415px"
         :default-value="defaultDate"
       />
-      <el-button class="" type="primary" icon="el-icon-search" @click="handleFilter">
-        {{ $t('table.search') }}
-      </el-button>
-      <el-button type="danger" icon="el-icon-plus" @click="drawer = true">
-        Add Transaction
-      </el-button>
-    </div>
-    <el-row :gutter="12">
-      <el-col :span="24">
-        <el-card shadow="always">
-          <el-table
-            :data="transactions"
-            style="width: 100%"
-            :row-class-name="tableRowClassName"
-          >
-            <el-table-column label="Date">
-              <template #default="scope">
-                {{ scope.row.created_at | dateformat }}
-              </template>
-            </el-table-column>
-            <el-table-column label="Jama" prop="jama_account.name" />
-            <el-table-column label="Naam" prop="naam_account.name" />
-            <el-table-column label="Amount" prop="amount" />
-            <el-table-column label="Details" prop="comments" />
-            <el-table-column align="right">
-              <template #default="scope">
-                <el-button
-                  v-if="scope.row.status == 'enable'"
-                  size="mini"
-                  type="danger"
-                  class="el-icon-delete"
-                  @click="markDel(scope.row.id)"
-                />
-                <el-button
-                  v-if="scope.row.status == 'disable'"
-                  size="mini"
-                  type="primary"
-                  class="el-icon-check"
-                  @click="markDel(scope.row.id)"
-                />
-              </template>
-            </el-table-column>
-          </el-table>
-        </el-card>
-      </el-col>
-    </el-row>
-    <pagination v-show="totalrecords>0" :total="totalrecords" :page.sync="query.page" :limit.sync="query.limit" @pagination="getList" />
+      <el-button type="primary" icon="Search" @click="handleFilter">{{ $t('table.search') }}</el-button>
+      <template #actions>
+        <el-button type="primary" icon="Plus" @click="drawer = true">Add transaction</el-button>
+      </template>
+    </FilterBar>
+    <el-card shadow="never" class="table-card">
+      <el-table
+        :data="transactions"
+        style="width: 100%"
+        :row-class-name="tableRowClassName"
+      >
+        <el-table-column label="Date">
+          <template #default="scope">
+            {{ scope.row.created_at | dateformat }}
+          </template>
+        </el-table-column>
+        <el-table-column label="Jama" prop="jama_account.name" />
+        <el-table-column label="Naam" prop="naam_account.name" />
+        <el-table-column label="Amount" prop="amount" />
+        <el-table-column label="Details" prop="comments" />
+        <el-table-column align="right">
+          <template #default="scope">
+            <el-button
+              v-if="scope.row.status == 'enable'"
+              size="mini"
+              type="danger"
+              class="el-icon-delete"
+              @click="markDel(scope.row.id)"
+            />
+            <el-button
+              v-if="scope.row.status == 'disable'"
+              size="mini"
+              type="primary"
+              class="el-icon-check"
+              @click="markDel(scope.row.id)"
+            />
+          </template>
+        </el-table-column>
+      </el-table>
+      <pagination v-show="totalrecords>0" :total="totalrecords" :page.sync="query.page" :limit.sync="query.limit" @pagination="getList" />
+    </el-card>
     <add-transaction v-if="drawer" :showdrawer="drawer" @toggledrawer="handelDrawer" />
   </div>
 </template>

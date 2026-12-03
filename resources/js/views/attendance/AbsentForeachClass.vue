@@ -1,32 +1,18 @@
 <template>
     <div class="app-container">
-        <div class="filter-container">
-            <head-controls>
-                <el-row :gutter="20" justify="space-between">
-                    <el-col :span="12">
-                        <el-row :gutter="20">
-                            <el-col :span="12">
-                                <el-form-item>
-                                <el-date-picker
-                                    v-model="$this.query.date"
-                                    type="date"
-                                    format="DD MMM, YYYY"
-                                    value-format="YYYY-MM-DD"
-                                    placeholder="Pick a day" 
-                                />
-                                </el-form-item>
-                            </el-col>
-                            <el-col :span="12">
-                                <el-button type="primary" :loading="loading"  @click="getList">
-                                    {{ loading ? 'Submitting ...' : 'Show Report' }}
-                                </el-button>
-                            </el-col>
-                        </el-row> 
-                    </el-col>
-                </el-row>
-            </head-controls>           
-        </div>
-        <el-card shadow="always">
+        <FilterBar>
+            <el-date-picker
+                v-model="$this.query.date"
+                type="date"
+                format="DD MMM, YYYY"
+                value-format="YYYY-MM-DD"
+                placeholder="Pick a day"
+            />
+            <template #actions>
+                <el-button type="primary" icon="Search" :loading="loading" @click="getList">Show report</el-button>
+            </template>
+        </FilterBar>
+        <el-card shadow="never">
             <el-scrollbar height="700px">
                 <el-row v-for="student in $this.data" justify="end" class="student-data">
                     <el-col :span="12" class="classname">{{ student.class_name }}</el-col>

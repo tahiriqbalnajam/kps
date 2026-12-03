@@ -1,120 +1,48 @@
 <template>
   <div class="app-container">
-    <!-- Compact Filter Header -->
-    <div class="compact-filter-header">
-      <div class="filter-section">
-        <!-- Search Controls -->
-        <div class="search-controls">
-          <el-select 
-            v-model="query.filtercol" 
-            placeholder="Search by..." 
-            class="search-type-select"
-            size="default"
-          >
-            <el-option v-for="filter in filtercol" :key="filter.col" :label="upperFirst(filter.display)" :value="filter.col" />
-          </el-select>
-          
-          <el-input 
-            v-model="query.keyword" 
-            placeholder="Enter search term..." 
-            class="search-input" 
-            v-on:input="debounceInput" 
-            clearable
-            size="default"
-          >
-            <template #prefix>
-              <el-icon><Search /></el-icon>
-            </template>
-          </el-input>
-        </div>
-
-        <!-- Filter Controls -->
-        <div class="filter-controls">
-          <el-tree-select 
-            check-strictly
-            v-model="query.stdclass" 
-            :data="classes"
-            placeholder="Select class..." 
-            clearable 
-            class="class-select" 
-            @change="handleFilter"
-            size="default"
-          />
-          
-          <el-select
-            v-model="query.morefilters"
-            multiple
-            placeholder="Filters..."
-            class="more-filters-select"
-            @change="handleFilter"
-            collapse-tags
-            collapse-tags-tooltip
-            size="default"
-          >
-            <el-option label="👨 Male" value="gender_male"/>
-            <el-option label="👩 Female" value="gender_female"/>
-            <el-option label="💝 Orphan" value="is_orphan"/>
-            <el-option label="📋 PEF Pending" value="pef_admission_pending"/>
-            <el-option label="✅ PEF Done" value="pef_admission_done"/>
-            <el-option label="🆔 Nadra Pending" value="nadra_pending"/>
-            <el-option label="👶 Age < 5yr" value="under_five"/>
-            <el-option label="🚫 Disabled" value="view_inactive"/>
-          </el-select>
-        </div>
-      </div>
-
-      <!-- Action Buttons -->
-      <div class="action-section">
-        <el-button-group class="action-button-group">
-          <el-tooltip content="Add New Student" placement="top">
-            <el-button 
-              type="success" 
-              @click="addStudentFunc()"
-              size="default"
-              class="action-btn"
-            >
-              <el-icon><UserFilled /></el-icon>
-            </el-button>
-          </el-tooltip>
-          
-          <el-tooltip content="Export to Excel" placement="top">
-            <el-button 
-              :loading="downloadLoading"  
-              type="primary" 
-              @click="handleDownload"
-              size="default"
-              class="action-btn"
-            >
-              <el-icon><Download /></el-icon>
-            </el-button>
-          </el-tooltip>
-          
-          <el-tooltip content="Change Selected Students Class" placement="top">
-            <el-button
-              :disabled="multiStudentOption.multiStudent.length <= 0"
-              type="warning"
-              @click="dialogVisible = true"
-              size="default"
-              class="action-btn"
-            >
-              <el-icon><Sort /></el-icon>
-            </el-button>
-          </el-tooltip>
-
-          <el-tooltip content="Promote Selected Students to Another Session" placement="top">
-            <el-button
-              :disabled="multiStudentOption.multiStudent.length <= 0"
-              type="info"
-              @click="promoteDialogVisible = true"
-              size="default"
-              class="action-btn"
-            >
-              <el-icon><Promotion /></el-icon>
-            </el-button>
-          </el-tooltip>
-        </el-button-group>
-      </div>
-    </div>
+    <FilterBar>
+      <el-select v-model="query.filtercol" placeholder="Search by" style="width: 130px">
+        <el-option v-for="filter in filtercol" :key="filter.col" :label="upperFirst(filter.display)" :value="filter.col" />
+      </el-select>
+      <el-input
+        v-model="query.keyword"
+        placeholder="Search students"
+        class="fb-search"
+        prefix-icon="Search"
+        clearable
+        @input="debounceInput"
+      />
+      <el-tree-select
+        v-model="query.stdclass"
+        check-strictly
+        :data="classes"
+        placeholder="All classes"
+        clearable
+        @change="handleFilter"
+      />
+      <el-select
+        v-model="query.morefilters"
+        multiple
+        placeholder="More filters"
+        class="fb-wide"
+        collapse-tags
+        collapse-tags-tooltip
+        @change="handleFilter"
+      >
+        <el-option label="Male" value="gender_male"/>
+        <el-option label="Female" value="gender_female"/>
+        <el-option label="Orphan" value="is_orphan"/>
+        <el-option label="PEF pending" value="pef_admission_pending"/>
+        <el-option label="PEF done" value="pef_admission_done"/>
+        <el-option label="Nadra pending" value="nadra_pending"/>
+        <el-option label="Age under 5" value="under_five"/>
+        <el-option label="Disabled" value="view_inactive"/>
+      </el-select>
+      <template #actions>
+        <el-button icon="Download" :loading="downloadLoading" @click="handleDownload">Export</el-button>
+        <el-button type="primary" icon="Plus" @click="addStudentFunc()">Add student</el-button>
+      </template>
+    </FilterBar>
 
     <!-- Success Alert -->
     <el-alert 
@@ -128,11 +56,18 @@
     />
 
     <!-- Student Table Card -->
-    <el-card class="box-card">
+    <el-card class="table-card" shadow="never">
+      <transition name="el-fade-in">
+        <div v-if="multiStudentOption.multiStudent.length" class="bulk-bar">
+          <span class="bulk-count"><el-icon><Select /></el-icon>{{ multiStudentOption.multiStudent.length }} selected</span>
+          <el-button size="small" class="b-amber" icon="Sort" @click="dialogVisible = true">Change class</el-button>
+          <el-button size="small" class="b-violet" icon="Promotion" @click="promoteDialogVisible = true">Promote to session</el-button>
+          <el-button size="small" class="b-blue" icon="Download" :loading="downloadLoading" @click="handleDownload">Export</el-button>
+        </div>
+      </transition>
   <el-table
           :data="list"
           height="600"
-          stripe 
           style="width: 100%"
           v-loading="listloading"
           @selection-change="handleSelectionChange"
@@ -151,10 +86,10 @@
               @keyup.enter="saveRollNo(scope.row)"
               @keyup.esc="cancelRollEdit"
             />
-            <span v-else @click="startEditRoll(scope.row)" class="roll-no-text">{{ scope.row.roll_no || '-' }}</span>
+            <span v-else @click="startEditRoll(scope.row)" class="editable-cell" title="Click to edit">{{ scope.row.roll_no || '-' }}<el-icon class="pen"><EditPen /></el-icon></span>
           </template>
         </el-table-column>
-        <el-table-column label="Adm #" prop="adminssion_number">
+        <el-table-column label="Adm #" prop="adminssion_number" min-width="100">
           <template #default="scope">
             <el-badge is-dot class="item" v-if="scope.row.action_required == 'Yes'">
               <el-popover trigger="hover" placement="top">
@@ -174,16 +109,18 @@
                 @keyup.enter="saveCell(scope.row)"
                 @keyup.esc="cancelCell"
               />
-              <span v-else @click="startEdit(scope.row, 'adminssion_number', scope.row.adminssion_number)" class="editable-cell">{{ scope.row.adminssion_number }}</span>
+              <span v-else @click="startEdit(scope.row, 'adminssion_number', scope.row.adminssion_number)" class="editable-cell" title="Click to edit">{{ scope.row.adminssion_number }}<el-icon class="pen"><EditPen /></el-icon></span>
             </template>
           </template>
         </el-table-column>
-        <el-table-column label="Name" prop="">
+        <el-table-column label="Name" prop="" min-width="180">
           <template #default="scope">
             <el-popover trigger="hover" placement="top">
               <p>B Form# {{ scope.row.b_form }}</p>
               <template #reference>
-                <el-link :href="'#/students/report/'+ scope.row.id">{{ scope.row.name }}</el-link>
+                <a class="name-cell" :href="'#/students/report/'+ scope.row.id">
+                  <span>{{ scope.row.name }}</span>
+                </a>
               </template>
             </el-popover>
           </template>
@@ -200,7 +137,7 @@
               @keyup.enter="saveCell(scope.row)"
               @keyup.esc="cancelCell"
             />
-            <span v-else @click="startEdit(scope.row, 'parents.phone', scope.row.parents?.phone)" class="editable-cell">{{ scope.row.parents?.phone }}</span>
+            <span v-else @click="startEdit(scope.row, 'parents.phone', scope.row.parents?.phone)" class="editable-cell" title="Click to edit">{{ scope.row.parents?.phone }}<el-icon class="pen"><EditPen /></el-icon></span>
           </template>
         </el-table-column>
         <el-table-column label="Class">
@@ -219,17 +156,18 @@
               @keyup.enter="saveCell(scope.row)"
               @keyup.esc="cancelCell"
             />
-            <span v-else @click="startEdit(scope.row, 'monthly_fee', scope.row.monthly_fee)" class="editable-cell">{{ scope.row.monthly_fee }}</span>
+            <span v-else @click="startEdit(scope.row, 'monthly_fee', scope.row.monthly_fee)" class="editable-cell" title="Click to edit">{{ scope.row.monthly_fee }}<el-icon class="pen"><EditPen /></el-icon></span>
           </template>
         </el-table-column>
-        <el-table-column 
-          label="DOB" 
+        <el-table-column
+          label="DOB"
           prop="dob"
+          width="190"
         >
           <template #header>
-            <div style="display: flex; flex-direction: column; gap: 4px; align-items: center;">
-              <span>DOB</span>
-              <div style="display: flex; gap: 4px; align-items: center;">
+            <div class="dob-filter">
+              <span class="dob-filter-label">DOB</span>
+              <div class="dob-filter-box">
                 <el-date-picker
                   v-model="dobDateRange"
                   type="daterange"
@@ -239,19 +177,9 @@
                   end-placeholder="To"
                   format="DD/MM/YYYY"
                   value-format="YYYY-MM-DD"
-                  style="width: 160px; font-size: 11px;"
+                  class="dob-date-picker"
                   @change="handleDOBFilter"
                   clearable
-                />
-                <el-button
-                  v-if="dobDateRange && dobDateRange.length > 0"
-                  size="small"
-                  type="danger"
-                  icon="Close"
-                  circle
-                  @click="clearDOBFilter"
-                  title="Clear DOB filter"
-                  style="width: 20px; height: 20px; font-size: 10px;"
                 />
               </div>
             </div>
@@ -260,28 +188,41 @@
             {{ dateformat(scope.row.dob)}}
           </template>
         </el-table-column>
-        <el-table-column align="right" fixed="right">
+        <el-table-column label="Actions" align="right" fixed="right" width="150">
           <template #default="scope">
-            <el-dropdown split-button type="primary" @click="payFee(scope.row.id, scope.row.name)" size="small" @command="handleCommand">
-              Pay Fee
+            <el-dropdown split-button type="primary" trigger="click" @click="payFee(scope.row.id, scope.row.name)" size="small" @command="handleCommand">
+              <el-icon style="margin-right: 4px"><Money /></el-icon>Pay fee
               <template #dropdown>
-                <el-dropdown-menu>
-                  <el-dropdown-item icon="el-icon-money" :command="'feedetail~'+scope.row.id">Fee Detail</el-dropdown-item>
-                  <el-dropdown-item icon="el-icon-edit" :command="'edit~'+scope.row.id">Edit Student</el-dropdown-item>
-                  <el-dropdown-item icon="el-icon-user" :command="'admission~'+scope.row.id">Admi. Certificate</el-dropdown-item>
-                  <el-dropdown-item icon="el-icon-delete" :command="'certificat~'+scope.row.id">Character Certificat</el-dropdown-item>
-                  <el-dropdown-item icon="el-icon-delete" :command="'schoolleaving~'+scope.row.id">School Leaving Certificat</el-dropdown-item>
-                  <el-dropdown-item icon="el-icon-delete" :command="'delete~'+scope.row.id">Delete Student</el-dropdown-item>
-                  <el-dropdown-item icon="el-icon-delete" :command="'qrcode~'+scope.row.id">QRCode</el-dropdown-item>
-                  <el-dropdown-item divided :command="'aireport~'+scope.row.id">
-                    Generate AI Report
-                  </el-dropdown-item>
+                <el-dropdown-menu class="student-actions-menu">
+                  <div class="act-group">Student</div>
+                  <el-dropdown-item class="i-green" icon="Tickets" :command="'feedetail~'+scope.row.id">Fee details</el-dropdown-item>
+                  <el-dropdown-item class="i-blue" icon="Edit" :command="'edit~'+scope.row.id">Edit student</el-dropdown-item>
+                  <el-dropdown-item class="i-violet" icon="MagicStick" :command="'aireport~'+scope.row.id">AI progress report</el-dropdown-item>
+                  <div class="act-group">Certificates</div>
+                  <el-dropdown-item class="i-sky" icon="Document" :command="'admission~'+scope.row.id">Admission certificate</el-dropdown-item>
+                  <el-dropdown-item class="i-amber" icon="Medal" :command="'certificat~'+scope.row.id">Character certificate</el-dropdown-item>
+                  <el-dropdown-item class="i-orange" icon="DocumentChecked" :command="'schoolleaving~'+scope.row.id">School leaving certificate</el-dropdown-item>
+                  <div class="act-group">Attendance</div>
+                  <el-dropdown-item class="i-teal" icon="Postcard" :command="'qrcode~'+scope.row.id">ID / attendance card (QR)</el-dropdown-item>
+                  <el-dropdown-item class="i-rose danger" icon="Delete" divided :command="'delete~'+scope.row.id">Delete student</el-dropdown-item>
                 </el-dropdown-menu>
               </template>
             </el-dropdown>
           </template>
         </el-table-column>
       </el-table>
+      <el-pagination
+        v-show="total>0"
+        v-model:current-page="query.page"
+        v-model:page-size="query.limit"
+        :page-sizes="pageSizes"
+        :disabled="disabled"
+        background
+        layout="total, sizes, prev, pager, next, jumper"
+        :total="total"
+        @size-change="handleSizeChange"
+        @current-change="handleCurrentChange"
+      />
     </el-card>
     
     <el-dialog
@@ -302,21 +243,6 @@
         <el-button :disabled="multiStudentOption.changeClass == ''" type="primary" @click="changeClass()" >Change Class</el-button>
       </span>
     </el-dialog>
-    <div class="demo-pagination-block">
-      <el-pagination
-        v-show="total>0"
-        v-model:current-page="query.page"
-        v-model:page-size="query.limit"
-        :page-sizes="[10, 15, 20, 30, 50, 100]"
-        :small="small"
-        :disabled="disabled"
-        background="white"
-        layout="total, sizes, prev, pager, next, jumper"
-        :total="total"
-        @size-change="handleSizeChange"
-        @current-change="handleCurrentChange"
-      />
-    </div>
     <!-- Promote Students Dialog -->
     <el-dialog
       v-model="promoteDialogVisible"
@@ -421,10 +347,39 @@ import AdmissionCertificate from '@/views/students/components/AdmissionCertifica
 import StudentProgressReport from '@/views/students/StudentProgressReport.vue';
 import { editClass, exportStudent, promoteStudents } from '@/api/student.js'; // Ensure exportStudent is imported
 import HeadControls from '@/components/HeadControls.vue';
+import { loadSessionState, saveSessionState } from '@/utils/session-state';
 const student = new Resource('students');
 const classes = new Resource('classes');
 const parents = new Resource('parents');
 import { sessionStore } from '@/store/session'
+
+// Search, filters and pagination are remembered for the browser tab, so they
+// survive this page being re-created (its tab closed, "Refresh", a reload),
+// not just switching menus while the page is kept alive.
+const LIST_STATE_KEY = 'students-list:state';
+const SEARCH_COLUMNS = [
+  { col: 'adminssion_number', display: 'adminssion_number' },
+  { col: 'roll_no', display: 'Roll No.' },
+  { col: 'name', display: 'Student Name' },
+  { col: 'parent_name', display: 'Parent Name' },
+  { col: 'parent_phone', display: 'Phone#' },
+  { col: 'all', display: 'All' },
+];
+const PAGE_SIZES = [10, 15, 20, 30, 50, 100];
+function loadListState() {
+  const s = loadSessionState(LIST_STATE_KEY, {
+    page: 1, limit: 15, filtercol: 'name', keyword: '', stdclass: '', morefilters: [], dob: null,
+  });
+  return {
+    page: Number.isInteger(s.page) && s.page > 0 ? s.page : 1,
+    limit: PAGE_SIZES.includes(s.limit) ? s.limit : 15,
+    filtercol: SEARCH_COLUMNS.some(c => c.col === s.filtercol) ? s.filtercol : 'name',
+    keyword: s.keyword,
+    stdclass: s.stdclass,
+    morefilters: s.morefilters.filter(f => typeof f === 'string'),
+    dob: Array.isArray(s.dob) && s.dob.length === 2 && s.dob.every(d => typeof d === 'string') ? s.dob : null,
+  };
+}
 export default {
   name: 'StudentList',
   components: { Pagination, AddStudent, PayFee, FeePrint, FeeDetail, HeadControls, CharacterCertificate,
@@ -434,6 +389,7 @@ export default {
     
   },
   data() {
+    const saved = loadListState();
     return {
       showIDCard: false,
       downloadLoading: false,
@@ -446,7 +402,8 @@ export default {
       openfeeprint: false,
       openfeedetail: false,
       listloading: false,
-      classes: null,
+      // [] not null: el-tree-select calls data.concat() before classes load
+      classes: [],
       addstudentpop: false,
       search: '',
       total: 0,
@@ -467,23 +424,18 @@ export default {
         targetSession: null,
         targetClassOrSection: null,
       },
-      filtercol: [
-        { col:  'adminssion_number', display: 'adminssion_number'},
-        { col: 'roll_no', display: 'Roll No.' },
-        { col: 'name', display: 'Student Name' },
-        { col: 'parent_name', display: 'Parent Name' },
-        { col: 'parent_phone', display: 'Phone#' },
-        { col: 'all', display: 'All' },
-      ],
+      filtercol: SEARCH_COLUMNS,
+      pageSizes: PAGE_SIZES,
       query: {
-        page: 1,
-        limit: 15,
+        page: saved.page,
+        limit: saved.limit,
         filter: {},
-        filtercol: 'name',
-        stdclass: '',
-        morefilters: [],
+        filtercol: saved.filtercol,
+        keyword: saved.keyword,
+        stdclass: saved.stdclass,
+        morefilters: saved.morefilters,
       },
-      dobDateRange: null,
+      dobDateRange: saved.dob,
       editRollId: null,
       editRollValue: '',
       rollInputRef: null,
@@ -500,9 +452,15 @@ export default {
     availableSessions() {
       return sessionStore().sessions
     },
+    // What loadListState() restores; saved whenever any of it changes.
+    listState() {
+      const { page, limit, filtercol, keyword, stdclass, morefilters } = this.query
+      return { page, limit, filtercol, keyword, stdclass, morefilters: [...morefilters], dob: this.dobDateRange }
+    },
   },
   watch: {
     currentSessionId() { this.getList() },
+    listState(state) { saveSessionState(LIST_STATE_KEY, state) },
   },
   created() {
     this.getList();
@@ -579,20 +537,8 @@ export default {
       return (!date) ? '' : moment(date).format('DD MMM, YYYY');
     },
     handleDOBFilter() {
-      // Apply DOB date range filter and refresh the list
-      this.getList();
-    },
-    clearDOBFilter() {
-      // Clear the DOB date range filter
-      this.dobDateRange = null;
-      // Remove the DOB filters from query
-      if (this.query.filter['dob_from']) {
-        delete this.query.filter['dob_from'];
-      }
-      if (this.query.filter['dob_to']) {
-        delete this.query.filter['dob_to'];
-      }
-      // Refresh the list
+      // Apply DOB date range filter and refresh the list from page 1
+      this.query.page = 1;
       this.getList();
     },
     handleCommand(command) {
@@ -631,6 +577,7 @@ export default {
       }
     },
     debounceInput: debounce(function (e) {
+      this.query.page = 1;
       this.getList();
     }, 500),
     async getList() {
@@ -727,6 +674,15 @@ export default {
         
         return classNode;
       });
+
+      // A remembered class/section filter that no longer exists (deleted or
+      // disabled since) would show a raw "class_5" and an empty list: drop it.
+      const sel = this.query.stdclass;
+      if (sel && !this.classes.some(c => c.value === sel || c.children?.some(s => s.value === sel))) {
+        this.query.stdclass = '';
+        this.query.page = 1;
+        this.getList();
+      }
     },
     closeAddStudent() {
       this.addstudentpop = !this.addstudentpop;
@@ -734,6 +690,9 @@ export default {
       this.getList();
     },
     handleFilter() {
+      // A new filter set starts from page 1 (page 5 of the old results may
+      // not exist in the new ones)
+      this.query.page = 1;
       this.getList();
     },
     handleEdit(id) {
@@ -997,101 +956,50 @@ export default {
 };
 </script>
 <style scoped>
-/* Main Container */
-.app-container {
-  padding: 16px;
-  background: #f5f7fa;
-  min-height: 100vh;
+/* DOB column header filter: a small rounded box with left/right borders
+   holding the date range picker (it has its own clear icon). */
+.dob-filter {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
 }
 
-/* Compact Filter Header */
-.compact-filter-header {
-  display: flex;
-  justify-content: space-between;
+.dob-filter-label {
+  line-height: 1;
+}
+
+.dob-filter-box {
+  display: inline-flex;
   align-items: center;
-  background: white;
-  padding: 12px 20px;
+  padding: 2px 5px;
+  border-left: 1px solid var(--el-border-color);
+  border-right: 1px solid var(--el-border-color);
   border-radius: 8px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-  margin-bottom: 16px;
-  border: 1px solid #e4e7ed;
+  background: var(--el-fill-color-lighter);
 }
 
-/* Filter Section */
-.filter-section {
-  display: flex;
-  gap: 16px;
-  align-items: center;
-  flex: 1;
-  flex-wrap: wrap;
+.dob-filter-box :deep(.el-range-editor.el-input__wrapper) {
+  padding: 0 4px;
+  background: transparent;
+  box-shadow: none;
 }
 
-/* Search Controls */
-.search-controls {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-}
-
-.search-type-select {
+.dob-filter-box :deep(.el-date-editor--daterange) {
   width: 140px;
-  min-width: 140px;
 }
 
-.search-input {
-  width: 280px;
-  min-width: 200px;
+/* The calendar prefix eats row-width in the narrow header cell */
+.dob-filter-box :deep(.el-range__icon) {
+  display: none;
 }
 
-/* Filter Controls */
-.filter-controls {
-  display: flex;
-  gap: 12px;
-  align-items: center;
+.dob-filter-box :deep(.el-range-input) {
+  font-size: 11px;
 }
 
-.class-select {
-  width: 160px;
-  min-width: 160px;
-}
-
-.more-filters-select {
-  width: 200px;
-  min-width: 200px;
-}
-
-/* Action Section */
-.action-section {
-  display: flex;
-  align-items: center;
-  margin-left: 16px;
-}
-
-.action-button-group {
-  display: flex;
-  gap: 0;
-  border-radius: 6px;
-  overflow: hidden;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-}
-
-.action-btn {
-  border-radius: 0;
-  border-right: 1px solid rgba(255, 255, 255, 0.3);
-  font-weight: 500;
-  transition: all 0.3s ease;
-  min-width: 44px;
-  height: 36px;
-}
-
-.action-btn:last-child {
-  border-right: none;
-}
-
-.action-btn:hover {
-  transform: translateY(-1px);
-  z-index: 1;
-  position: relative;
+.dob-date-picker {
+  font-size: 11px;
 }
 
 /* Success Alert */
@@ -1100,201 +1008,84 @@ export default {
   border-radius: 6px;
 }
 
-/* Pagination */
-.demo-pagination-block {
-  margin-top: 16px;
-  background: white;
-  border-radius: 8px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-}
-
-.demo-pagination-block .demonstration {
-  margin-bottom: 16px;
-}
-
-/* Responsive Design */
-@media (max-width: 1200px) {
-  .search-input {
-    width: 240px;
-    min-width: 180px;
-  }
-  
-  .class-select {
-    width: 140px;
-    min-width: 140px;
-  }
-  
-  .more-filters-select {
-    width: 180px;
-    min-width: 180px;
-  }
-}
-
-@media (max-width: 992px) {
-  .compact-filter-header {
-    flex-direction: column;
-    gap: 12px;
-    align-items: stretch;
-  }
-  
-  .filter-section {
-    justify-content: center;
-  }
-  
-  .action-section {
-    margin-left: 0;
-    justify-content: center;
-  }
-  
-  .search-controls {
-    justify-content: center;
-    flex-wrap: wrap;
-  }
-  
-  .filter-controls {
-    justify-content: center;
-    flex-wrap: wrap;
-  }
-}
-
-@media (max-width: 768px) {
-  .app-container {
-    padding: 12px;
-  }
-  
-  .compact-filter-header {
-    padding: 16px;
-  }
-  
-  .filter-section {
-    flex-direction: column;
-    gap: 12px;
-  }
-  
-  .search-controls {
-    width: 100%;
-    flex-direction: column;
-    gap: 8px;
-  }
-  
-  .filter-controls {
-    width: 100%;
-    flex-direction: column;
-    gap: 8px;
-  }
-  
-  .search-type-select,
-  .search-input,
-  .class-select,
-  .more-filters-select {
-    width: 100%;
-    min-width: unset;
-  }
-  
-  .action-button-group {
-    justify-content: center;
-  }
-}
-
-@media (max-width: 480px) {
-  .compact-filter-header {
-    padding: 12px;
-  }
-  
-  .action-btn {
-    min-width: 40px;
-    height: 32px;
-  }
-  
-  .action-button-group {
-    width: 100%;
-    justify-content: space-around;
-  }
-}
-
 /* Section text in class column */
 .section-text {
   font-size: 10px;
   color: #909399;
 }
 
-/* Inline editable cells */
-.roll-no-text,
+</style>
+
+<style scoped>
 .editable-cell {
-  cursor: pointer;
-  padding: 2px 4px;
-  border-radius: 3px;
-  transition: background 0.2s;
-  display: inline-block;
-  min-width: 20px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: text;
+  padding: 2px 6px;
+  margin-left: -6px;
+  border-radius: 4px;
+  border: 1px dashed transparent;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  transition: background .15s, border-color .15s;
 }
-.roll-no-text:hover,
+
+.editable-cell .pen {
+  opacity: 0;
+  color: var(--el-color-primary);
+  font-size: 12px;
+  transition: opacity .15s;
+}
+
 .editable-cell:hover {
-  background: #ecf5ff;
-  color: #409eff;
+  background: var(--el-fill-color-light);
+  border-color: var(--el-border-color);
 }
 
-/* Roll No inline edit */
-.roll-no-text {
-  cursor: pointer;
-  padding: 2px 4px;
-  border-radius: 3px;
-  transition: background 0.2s;
-}
-.roll-no-text:hover {
-  background: #ecf5ff;
-  color: #409eff;
+.editable-cell:hover .pen {
+  opacity: 1;
 }
 
-/* Enhanced Input Styles */
-.search-input :deep(.el-input__wrapper) {
-  border-radius: 6px;
-  transition: all 0.3s ease;
+.name-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--el-text-color-primary);
+  font-weight: 500;
 }
 
-.search-input :deep(.el-input__wrapper):hover {
-  border-color: #409eff;
+.name-cell:hover {
+  color: var(--el-color-primary);
+}
+</style>
+
+<style>
+/* Row actions menu (teleported, so not scoped) */
+.student-actions-menu {
+  min-width: 240px;
 }
 
-.search-input :deep(.el-input__wrapper):focus-within {
-  border-color: #409eff;
-  box-shadow: 0 0 0 2px rgba(64, 158, 255, 0.2);
+.student-actions-menu .act-group {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--el-text-color-secondary);
+  padding: 8px 16px 4px;
+  font-weight: 600;
 }
 
-/* Select Styles */
-.search-type-select :deep(.el-select__wrapper),
-.class-select :deep(.el-select__wrapper),
-.more-filters-select :deep(.el-select__wrapper) {
-  border-radius: 6px;
-  transition: all 0.3s ease;
-}
-
-.search-type-select :deep(.el-select__wrapper):hover,
-.class-select :deep(.el-select__wrapper):hover,
-.more-filters-select :deep(.el-select__wrapper):hover {
-  border-color: #409eff;
-}
-
-/* Custom scrollbar for filter dropdowns */
-:deep(.el-select-dropdown__list) {
-  max-height: 200px;
-}
-
-:deep(.el-select-dropdown__list)::-webkit-scrollbar {
-  width: 6px;
-}
-
-:deep(.el-select-dropdown__list)::-webkit-scrollbar-track {
-  background: #f1f1f1;
-  border-radius: 3px;
-}
-
-:deep(.el-select-dropdown__list)::-webkit-scrollbar-thumb {
-  background: #c0c4cc;
-  border-radius: 3px;
-}
-
-:deep(.el-select-dropdown__list)::-webkit-scrollbar-thumb:hover {
-  background: #a8abb2;
+.student-actions-menu .i-green .el-icon { color: var(--c-green); }
+.student-actions-menu .i-blue .el-icon { color: var(--c-blue); }
+.student-actions-menu .i-violet .el-icon { color: var(--c-violet); }
+.student-actions-menu .i-sky .el-icon { color: var(--c-sky); }
+.student-actions-menu .i-amber .el-icon { color: var(--c-amber); }
+.student-actions-menu .i-orange .el-icon { color: var(--c-orange); }
+.student-actions-menu .i-teal .el-icon { color: var(--c-teal); }
+.student-actions-menu .danger,
+.student-actions-menu .danger .el-icon { color: var(--c-rose); }
+.student-actions-menu .danger:hover {
+  background: color-mix(in srgb, var(--c-rose) 10%, transparent) !important;
+  color: var(--c-rose) !important;
 }
 </style>

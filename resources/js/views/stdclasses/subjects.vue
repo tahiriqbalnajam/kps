@@ -1,46 +1,48 @@
 <template>
   <div class="app-container">
-    <div class="filter-container">
-      <el-button class="filter-item" style="margin-left: 10px;" type="success" icon="el-icon-plus" @click="editnow = true">
-        Add Subject
-      </el-button>
-    </div>
-    <el-table
-      :data="list"
-      style="width: 100%"
-    >
-      <el-table-column label="ID" prop="id" />
-      <el-table-column label="Title" prop="title" />
-      <el-table-column align="right">
-        <template #header>
-          <el-input ref="search" v-model="query.keyword" size="mini" placeholder="Type to search" v-on:input="debounceInput" />
-        </template>
-        <template #default="scope">
-          <el-button
-            size="mini"
-            @click="handleEdit(scope.row.id)"
-          >Edit</el-button>
-          <el-button
-            size="mini"
-            type="danger"
-            @click="handleDelete(scope.row.id, scope.row.title)"
-          >Delete</el-button>
-        </template>
-      </el-table-column>
-    </el-table>
-    <el-pagination
-      v-show="total>0"
-      v-model:current-page="query.page"
-      v-model:page-size="query.limit"
-      :page-sizes="[10, 15, 20, 30, 50, 100]"
-      :small="small"
-      :disabled="disabled"
-      background="white"
-      layout="total, sizes, prev, pager, next, jumper"
-      :total="total"
-      @size-change="handleSizeChange"
-      @current-change="handleCurrentChange"
-    />
+    <FilterBar>
+      <span class="fb-note">{{ total }} subjects</span>
+      <template #actions>
+        <el-button type="primary" icon="Plus" @click="editnow = true">Add subject</el-button>
+      </template>
+    </FilterBar>
+    <el-card shadow="never" class="table-card">
+      <el-table
+        :data="list"
+        style="width: 100%"
+      >
+        <el-table-column label="ID" prop="id" />
+        <el-table-column label="Title" prop="title" />
+        <el-table-column align="right">
+          <template #header>
+            <el-input ref="search" v-model="query.keyword" size="mini" placeholder="Type to search" v-on:input="debounceInput" />
+          </template>
+          <template #default="scope">
+            <el-button
+              size="mini"
+              @click="handleEdit(scope.row.id)"
+            >Edit</el-button>
+            <el-button
+              size="mini"
+              type="danger"
+              @click="handleDelete(scope.row.id, scope.row.title)"
+            >Delete</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+      <el-pagination
+        v-show="total>0"
+        v-model:current-page="query.page"
+        v-model:page-size="query.limit"
+        :page-sizes="[10, 15, 20, 30, 50, 100]"
+        :disabled="disabled"
+        background
+        layout="total, sizes, prev, pager, next, jumper"
+        :total="total"
+        @size-change="handleSizeChange"
+        @current-change="handleCurrentChange"
+      />
+    </el-card>
     <el-drawer
       title="Edit Subject"
       v-model="editnow"

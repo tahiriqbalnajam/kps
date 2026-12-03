@@ -1,171 +1,134 @@
 <template>
   <div class="app-container">
 
-    <!-- ───────────── Top Bar ───────────── -->
-    <div class="compact-filter-header">
-      <div class="filter-section">
-        <el-input
-          v-model="filter.search"
-          placeholder="Search announcements…"
-          clearable
-          class="search-input"
-          @input="handleFilter"
-        >
-          <template #prefix><el-icon><Search /></el-icon></template>
-        </el-input>
-
-        <el-select
-          v-model="filter.type"
-          placeholder="All Types"
-          clearable
-          class="filter-select"
-          @change="handleFilter"
-        >
-          <el-option
-            v-for="t in typeOptions"
-            :key="t.value"
-            :label="t.label"
-            :value="t.value"
-          />
-        </el-select>
-
-        <el-select
-          v-model="filter.target_audience"
-          placeholder="All Audiences"
-          clearable
-          class="filter-select"
-          @change="handleFilter"
-        >
-          <el-option
-            v-for="a in audienceOptions"
-            :key="a.value"
-            :label="a.label"
-            :value="a.value"
-          />
-        </el-select>
-
-        <el-date-picker
-          v-model="filterDateRange"
-          type="daterange"
-          range-separator="–"
-          start-placeholder="From"
-          end-placeholder="To"
-          value-format="YYYY-MM-DD"
-          clearable
-          class="date-range-picker"
-          @change="handleDateRangeFilter"
-        />
-      </div>
-
-      <div class="action-section">
-        <el-button type="primary" @click="openAddDrawer">
-          <el-icon style="margin-right:4px"><Plus /></el-icon>
-          Add Announcement
-        </el-button>
-      </div>
-    </div>
+    <FilterBar>
+      <el-input
+        v-model="filter.search"
+        placeholder="Search announcements"
+        class="fb-search"
+        prefix-icon="Search"
+        clearable
+        @input="handleFilter"
+      />
+      <el-select v-model="filter.type" placeholder="All types" clearable @change="handleFilter">
+        <el-option v-for="t in typeOptions" :key="t.value" :label="t.label" :value="t.value" />
+      </el-select>
+      <el-select v-model="filter.target_audience" placeholder="All audiences" clearable @change="handleFilter">
+        <el-option v-for="a in audienceOptions" :key="a.value" :label="a.label" :value="a.value" />
+      </el-select>
+      <el-date-picker
+        v-model="filterDateRange"
+        type="daterange"
+        range-separator="to"
+        start-placeholder="From"
+        end-placeholder="To"
+        value-format="YYYY-MM-DD"
+        clearable
+        @change="handleDateRangeFilter"
+      />
+      <template #actions>
+        <el-button type="primary" icon="Plus" @click="openAddDrawer">Add announcement</el-button>
+      </template>
+    </FilterBar>
 
     <!-- ───────────── Table ───────────── -->
-    <el-table
-      :data="list"
-      v-loading="listLoading"
-      style="width:100%"
-      stripe
-      border
-      size="small"
-      empty-text="No announcements found"
-    >
-      <el-table-column label="#" type="index" width="50" align="center" />
+    <el-card shadow="never" class="table-card">
+      <el-table
+        :data="list"
+        v-loading="listLoading"
+        style="width:100%"
+        empty-text="No announcements found"
+      >
+        <el-table-column label="#" type="index" width="50" align="center" />
 
-      <el-table-column label="Title" min-width="200">
-        <template #default="{ row }">
-          <span class="title-text">{{ row.title }}</span>
-        </template>
-      </el-table-column>
+        <el-table-column label="Title" min-width="200">
+          <template #default="{ row }">
+            <span class="title-text">{{ row.title }}</span>
+          </template>
+        </el-table-column>
 
-      <el-table-column label="Type" width="120" align="center">
-        <template #default="{ row }">
-          <el-tag :type="typeTagMap[row.type]?.color" size="small" round>
-            {{ typeTagMap[row.type]?.label || row.type }}
-          </el-tag>
-        </template>
-      </el-table-column>
+        <el-table-column label="Type" width="120" align="center">
+          <template #default="{ row }">
+            <el-tag :type="typeTagMap[row.type]?.color" size="small" round>
+              {{ typeTagMap[row.type]?.label || row.type }}
+            </el-tag>
+          </template>
+        </el-table-column>
 
-      <el-table-column label="Audience" width="110" align="center">
-        <template #default="{ row }">
-          <el-tag type="info" size="small" effect="plain">
-            {{ audienceLabelMap[row.target_audience] || row.target_audience }}
-          </el-tag>
-        </template>
-      </el-table-column>
+        <el-table-column label="Audience" width="110" align="center">
+          <template #default="{ row }">
+            <el-tag type="info" size="small" effect="plain">
+              {{ audienceLabelMap[row.target_audience] || row.target_audience }}
+            </el-tag>
+          </template>
+        </el-table-column>
 
-      <el-table-column label="Publish Date" width="130" align="center">
-        <template #default="{ row }">
-          <span class="date-badge">{{ formatDate(row.publish_date) }}</span>
-        </template>
-      </el-table-column>
+        <el-table-column label="Publish Date" width="130" align="center">
+          <template #default="{ row }">
+            <span class="date-badge">{{ formatDate(row.publish_date) }}</span>
+          </template>
+        </el-table-column>
 
-      <el-table-column label="Expiry" width="120" align="center">
-        <template #default="{ row }">
-          <span v-if="row.expiry_date" class="meta-text">{{ formatDate(row.expiry_date) }}</span>
-          <span v-else class="meta-text">—</span>
-        </template>
-      </el-table-column>
+        <el-table-column label="Expiry" width="120" align="center">
+          <template #default="{ row }">
+            <span v-if="row.expiry_date" class="meta-text">{{ formatDate(row.expiry_date) }}</span>
+            <span v-else class="meta-text">—</span>
+          </template>
+        </el-table-column>
 
-      <el-table-column label="Status" width="90" align="center">
-        <template #default="{ row }">
-          <el-tag :type="row.is_active ? 'success' : 'danger'" size="small" effect="light">
-            {{ row.is_active ? 'Active' : 'Inactive' }}
-          </el-tag>
-        </template>
-      </el-table-column>
+        <el-table-column label="Status" width="90" align="center">
+          <template #default="{ row }">
+            <el-tag :type="row.is_active ? 'success' : 'danger'" size="small" effect="light">
+              {{ row.is_active ? 'Active' : 'Inactive' }}
+            </el-tag>
+          </template>
+        </el-table-column>
 
-      <el-table-column label="Actions" width="145" align="center" fixed="right">
-        <template #default="{ row }">
-          <div class="action-btns">
-            <el-tooltip content="View" placement="top">
-              <el-button type="success" size="small" circle @click="openViewDrawer(row)">
-                <el-icon><View /></el-icon>
-              </el-button>
-            </el-tooltip>
-            <el-tooltip content="Edit" placement="top">
-              <el-button type="primary" size="small" circle @click="openEditDrawer(row)">
-                <el-icon><Edit /></el-icon>
-              </el-button>
-            </el-tooltip>
-            <el-tooltip :content="row.is_active ? 'Deactivate' : 'Activate'" placement="top">
-              <el-button
-                :type="row.is_active ? 'warning' : 'info'"
-                size="small"
-                circle
-                @click="handleToggle(row)"
-              >
-                <el-icon><Switch /></el-icon>
-              </el-button>
-            </el-tooltip>
-            <el-tooltip content="Delete" placement="top">
-              <el-button type="danger" size="small" circle @click="confirmDelete(row)">
-                <el-icon><Delete /></el-icon>
-              </el-button>
-            </el-tooltip>
-          </div>
-        </template>
-      </el-table-column>
-    </el-table>
-
-    <!-- Pagination -->
-    <el-pagination
-      v-show="total > 0"
-      v-model:current-page="listQuery.page"
-      v-model:page-size="listQuery.limit"
-      :page-sizes="[15, 30, 50, 100]"
-      background
-      layout="total, sizes, prev, pager, next"
-      :total="total"
-      style="margin-top:14px; justify-content:flex-end"
-      @size-change="loadList"
-      @current-change="loadList"
-    />
+        <el-table-column label="Actions" width="145" align="center" fixed="right">
+          <template #default="{ row }">
+            <div class="action-btns">
+              <el-tooltip content="View" placement="top">
+                <el-button type="success" size="small" circle @click="openViewDrawer(row)">
+                  <el-icon><View /></el-icon>
+                </el-button>
+              </el-tooltip>
+              <el-tooltip content="Edit" placement="top">
+                <el-button type="primary" size="small" circle @click="openEditDrawer(row)">
+                  <el-icon><Edit /></el-icon>
+                </el-button>
+              </el-tooltip>
+              <el-tooltip :content="row.is_active ? 'Deactivate' : 'Activate'" placement="top">
+                <el-button
+                  :type="row.is_active ? 'warning' : 'info'"
+                  size="small"
+                  circle
+                  @click="handleToggle(row)"
+                >
+                  <el-icon><Switch /></el-icon>
+                </el-button>
+              </el-tooltip>
+              <el-tooltip content="Delete" placement="top">
+                <el-button type="danger" size="small" circle @click="confirmDelete(row)">
+                  <el-icon><Delete /></el-icon>
+                </el-button>
+              </el-tooltip>
+            </div>
+          </template>
+        </el-table-column>
+      </el-table>
+      <el-pagination
+        v-show="total > 0"
+        v-model:current-page="listQuery.page"
+        v-model:page-size="listQuery.limit"
+        :page-sizes="[15, 30, 50, 100]"
+        background
+        layout="total, sizes, prev, pager, next"
+        :total="total"
+        style="margin-top:14px; justify-content:flex-end"
+        @size-change="loadList"
+        @current-change="loadList"
+      />
+    </el-card>
 
     <!-- ───────────── Add / Edit Drawer ───────────── -->
     <el-drawer
@@ -554,38 +517,6 @@ function filterNonEmpty(obj) {
 </script>
 
 <style scoped>
-.app-container {
-  padding: 16px;
-  background: #f5f7fa;
-  min-height: 100vh;
-}
-
-/* ── Top Bar ── */
-.compact-filter-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  background: #fff;
-  padding: 12px 20px;
-  border-radius: 8px;
-  box-shadow: 0 2px 8px rgba(0,0,0,.08);
-  margin-bottom: 16px;
-  border: 1px solid #e4e7ed;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-.filter-section {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  flex-wrap: wrap;
-  flex: 1;
-}
-.search-input      { width: 200px; }
-.filter-select     { width: 140px; }
-.date-range-picker { width: 230px; }
-.action-section    { display: flex; align-items: center; }
-
 /* ── Table ── */
 .title-text  { font-weight: 500; color: #303133; }
 .date-badge  { font-weight: 600; color: #409eff; font-size: 13px; }
@@ -647,9 +578,4 @@ function filterNonEmpty(obj) {
 }
 
 /* ── Responsive ── */
-@media (max-width: 768px) {
-  .compact-filter-header { flex-direction: column; align-items: stretch; }
-  .filter-section        { flex-direction: column; }
-  .search-input, .filter-select, .date-range-picker { width: 100%; }
-}
 </style>

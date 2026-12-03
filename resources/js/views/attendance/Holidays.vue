@@ -1,79 +1,44 @@
 <template>
   <div class="app-container">
-    <div class="filter-container">
-      <el-card class="box-card">
-        <head-controls>
-          <el-row justify="space-between">
-            <el-col :span="12">
-              <el-row :gutter="20">
-                <el-col :xs="8" :sm="8" :md="8" :lg="8" :xl="8">
-                  <el-date-picker v-model="query.filter.holiday_date" type="month" size="normal" placeholder="Pick Month" value-format="YYYY-MM-DD"  format="DD/MM/YYYY">
-                  </el-date-picker>
-                </el-col>
-                <el-col :xs="8" :sm="8" :md="8" :lg="8" :xl="8">
-                  <el-input v-model="query.filter.description" placeholder="Description" class="filter-item" v-on:input="debounceInput" />
-                </el-col>
-                <el-col :xs="8" :sm="8" :md="8" :lg="8" :xl="8">
-                  <el-button class="filter-item" type="primary" :icon="Search" @click="fetchHolidays">
-                    {{ $t('table.search') }}
-                  </el-button>
-                </el-col>
-              </el-row>
-            </el-col>
-            <el-col :span="12">
-              <el-row :gutter="20" justify="end">
-                <el-col :span="3">
-                  <el-tooltip content="Add Holiday" placement="top">
-                    <el-button class="filter-item" style="margin-left: 10px;" type="info" :icon="el-icon-plus" @click="openAddNew()">
-                      <el-icon :size="15"><Plus /></el-icon>
-                    </el-button>
-                  </el-tooltip>
-                </el-col>
-                <el-col :span="2">
-                  <el-tooltip content="Download Excel" placement="top">
-                    <el-button class="filter-item" :loading="downloadLoading" type="danger" :icon="Search" @click="handleDownload">
-                      <el-icon><Download /></el-icon>
-                    </el-button>
-                  </el-tooltip>
-                </el-col>
-              </el-row>
-            </el-col>
-          </el-row>
-        </head-controls>
-      </el-card>
-    </div>
-    <el-table :data="holidays" style="width: 100%">
-      <el-table-column label="Description" prop="description" />
-      <el-table-column label="Date" prop="holiday_date" />
-      <el-table-column align="right">
-        <template slot="header" #header="scope">
-          <el-input ref="search" v-model="query.keyword" size="mini" placeholder="Type to search" v-on:input="debounceInput" />
-        </template>
-        <template #default="scope">
-          <el-button circle size="mini" @click="editHoliday(scope.row)">
-            <el-icon :size="15"><Edit /></el-icon>
-          </el-button>
-          <el-button circle size="mini" type="danger" @click="deleteHoliday(scope.row.id)">
-            <el-icon :size="15"><Delete /></el-icon>
-          </el-button>
-        </template>
-      </el-table-column>
-    </el-table>
-    <div class="demo-pagination-block">
+    <FilterBar>
+      <el-input v-model="query.filter.description" placeholder="Search holidays" class="fb-search" prefix-icon="Search" clearable @input="debounceInput" @keyup.enter="fetchHolidays" />
+      <el-date-picker v-model="query.filter.holiday_date" type="month" placeholder="Any month" value-format="YYYY-MM-DD" format="MMM YYYY" @change="fetchHolidays" />
+      <template #actions>
+        <el-button icon="Download" :loading="downloadLoading" @click="handleDownload">Export</el-button>
+        <el-button type="primary" icon="Plus" @click="openAddNew()">Add holiday</el-button>
+      </template>
+    </FilterBar>
+    <el-card shadow="never" class="table-card">
+      <el-table :data="holidays" style="width: 100%">
+        <el-table-column label="Description" prop="description" />
+        <el-table-column label="Date" prop="holiday_date" />
+        <el-table-column align="right">
+          <template slot="header" #header="scope">
+            <el-input ref="search" v-model="query.keyword" size="mini" placeholder="Type to search" v-on:input="debounceInput" />
+          </template>
+          <template #default="scope">
+            <el-button circle size="mini" @click="editHoliday(scope.row)">
+              <el-icon :size="15"><Edit /></el-icon>
+            </el-button>
+            <el-button circle size="mini" type="danger" @click="deleteHoliday(scope.row.id)">
+              <el-icon :size="15"><Delete /></el-icon>
+            </el-button>
+          </template>
+        </el-table-column>
+      </el-table>
       <el-pagination
         v-show="total > 0"
         v-model:current-page="query.page"
         v-model:page-size="query.limit"
         :page-sizes="[10, 15, 20, 30, 50, 100]"
-        :small="small"
         :disabled="disabled"
-        background="white"
+        background
         layout="total, sizes, prev, pager, next, jumper"
         :total="total"
         @size-change="handleSizeChange"
         @current-change="handleCurrentChange"
       />
-    </div>
+    </el-card>
     <el-drawer
       title="Edit Record"
       :modelValue="editnow"

@@ -1,26 +1,30 @@
 <template>
   <div class="app-container">
-    <div class="filter-container" />
-    <el-table
-      :data="list"
-      style="width: 100%"
-    >
-      <el-table-column label="Class" prop="name" />
-      <el-table-column label="Subjects">
-        <template #default="scope">
-          {{ ConcateIt(scope.row.subjects) }}
-        </template>
-      </el-table-column>
-      <el-table-column align="right">
-        <template #default="scope">
-          <el-button
-            size="mini"
-            @click="handleEdit(scope.row.id, scope.row.name)"
-          >Edit</el-button>
-        </template>
-      </el-table-column>
-    </el-table>
-    <pagination v-show="total>0" :total="total" :page.sync="query.page" :limit.sync="query.limit" @pagination="getList" />
+    <FilterBar>
+      <span class="fb-note">Subjects assigned to each class</span>
+    </FilterBar>
+    <el-card shadow="never" class="table-card">
+      <el-table
+        :data="list"
+        style="width: 100%"
+      >
+        <el-table-column label="Class" prop="name" />
+        <el-table-column label="Subjects">
+          <template #default="scope">
+            {{ ConcateIt(scope.row.subjects) }}
+          </template>
+        </el-table-column>
+        <el-table-column align="right">
+          <template #default="scope">
+            <el-button
+              size="mini"
+              @click="handleEdit(scope.row.id, scope.row.name)"
+            >Edit</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+      <pagination v-show="total>0" :total="total" :page.sync="query.page" :limit.sync="query.limit" @pagination="getList" />
+    </el-card>
     <el-drawer
       title="Edit Record"
       :modelValue="editnow"

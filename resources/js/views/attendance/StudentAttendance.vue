@@ -1,43 +1,34 @@
 <template>
   <div class="app-container">
-    <div class="filter-container">
-      <head-controls class="filter-card">
-        <el-row :gutter="16">
-            <el-col :xs="24" :sm="8" :md="7" :lg="6">
-              <el-tree-select
-                check-strictly
-                v-model="query.stdclass"
-                :data="classes"
-                placeholder="Class"
-                clearable
-                class="filter-item"
-                style="width: 100%"
-                @change="getStudent"
-              />
-            </el-col>
-            <el-col :xs="24" :sm="8" :md="7" :lg="6">
-              <el-date-picker
-                v-model="attendance.date"
-                type="date"
-                format="DD MMM, YYYY"
-                value-format="YYYY-MM-DD"
-                placeholder="Pick a day"
-                style="width: 100%"
-                @change="getStudent" />
-            </el-col>
-            <el-col :xs="24" :sm="8" :md="7" :lg="6">
-              <el-button
-                type="primary"
-                :loading="loading"
-                :disabled="attendance.students.length <= 0 || isSelectedDateSunday"
-                @click="submitAttendance"
-              >
-                {{ loading ? 'Submitting ...' : attendanceAlreadyMarked ? 'Update Attendance' : 'Save Attendance' }}
-              </el-button>
-            </el-col>
-        </el-row>
-      </head-controls>
-    </div>
+    <FilterBar>
+      <el-tree-select
+        v-model="query.stdclass"
+        check-strictly
+        :data="classes"
+        placeholder="Select class"
+        clearable
+        @change="getStudent"
+      />
+      <el-date-picker
+        v-model="attendance.date"
+        type="date"
+        format="DD MMM, YYYY"
+        value-format="YYYY-MM-DD"
+        placeholder="Pick a day"
+        @change="getStudent"
+      />
+      <template #actions>
+        <el-button
+          type="primary"
+          icon="Check"
+          :loading="loading"
+          :disabled="attendance.students.length <= 0 || isSelectedDateSunday"
+          @click="submitAttendance"
+        >
+          {{ loading ? 'Saving...' : attendanceAlreadyMarked ? 'Update attendance' : 'Save attendance' }}
+        </el-button>
+      </template>
+    </FilterBar>
     
     <!-- Sunday Warning Message -->
     <div v-if="isSelectedDateSunday" class="sunday-warning">
@@ -90,7 +81,6 @@
       :data="filterTableData"
       style="width: 100%"
       :max-height="tableMaxHeight"
-      :stripe="true"
       :border="true"
       empty-text="Select a class first!"
       size="small"
@@ -509,30 +499,6 @@ export default {
 };
 </script>
 <style scoped lang="scss">
-  .table-card {
-    border: 1px solid #e4e7ed;
-    border-radius: 8px;
-
-    :deep(.el-card__body) {
-      padding: 12px 16px;
-    }
-  }
-
-  .filter-card {
-    margin-bottom: 16px;
-    border: 1px solid #e4e7ed;
-    border-radius: 8px;
-
-    // HeadControls renders an el-card whose body is padded via an inline
-    // style (padding: 15px 0 0 15px) that no normal rule can override, so the
-    // el-row gutter's negative right margin overflows it and the body's
-    // baked-in overflow:auto paints a horizontal scrollbar. Force the right
-    // padding past the inline style and clip as a backstop.
-    :deep(.el-card__body) {
-      padding-right: 16px !important;
-      overflow-x: hidden;
-    }
-  }
   .el-drawer__body {
     flex: 1;
     padding: 20px;

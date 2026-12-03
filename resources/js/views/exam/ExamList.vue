@@ -1,62 +1,39 @@
 <template>
   <div class="app-container">
-    <div class="compact-filter-header">
-      <div class="filter-section">
-        <div class="search-controls">
-          <el-input
-            v-model="query.filter.title"
-            placeholder="Search by exam title..."
-            clearable
-            @input="handleSearch"
-            size="default"
-          >
-            <template #prefix>
-              <el-icon><Search /></el-icon>
-            </template>
-          </el-input>
-        </div>
-
-        <div class="filter-controls">
-          <el-tree-select
-            v-model="query.filter.class_id"
-            :data="classes"
-            placeholder="Select Class/Section"
-            clearable
-            @change="handleSearch"
-            check-strictly
-            size="default"
-          />
-
-          <el-date-picker
-            v-model="query.filter.created_at"
-            type="date"
-            placeholder="Select date"
-            format="YYYY-MM-DD"
-            value-format="YYYY-MM-DD"
-            clearable
-            @change="handleSearch"
-            size="default"
-          />
-        </div>
-      </div>
-
-      <div class="action-section">
-        <el-tooltip content="Add Exam" placement="top">
-          <el-button type="success" @click="addExamFunc()" size="default" class="action-btn">
-            <el-icon><Plus /></el-icon>
-          </el-button>
-        </el-tooltip>
-
-        <el-tooltip content="Export Excel" placement="top">
-          <el-button :loading="downloadLoading" type="primary" @click="handleDownload" size="default" class="action-btn">
-            <el-icon><Download /></el-icon>
-          </el-button>
-        </el-tooltip>
-      </div>
-    </div>
-    <el-card class="box-card">
+    <FilterBar>
+      <el-input
+        v-model="query.filter.title"
+        placeholder="Search exams"
+        class="fb-search"
+        prefix-icon="Search"
+        clearable
+        @input="handleSearch"
+      />
+      <el-tree-select
+        v-model="query.filter.class_id"
+        :data="classes"
+        placeholder="All classes"
+        clearable
+        check-strictly
+        @change="handleSearch"
+      />
+      <el-date-picker
+        v-model="query.filter.created_at"
+        type="date"
+        placeholder="Any date"
+        format="DD MMM, YYYY"
+        value-format="YYYY-MM-DD"
+        clearable
+        @change="handleSearch"
+      />
+      <template #actions>
+        <el-button icon="Download" :loading="downloadLoading" @click="handleDownload">Export</el-button>
+        <el-button type="primary" icon="Plus" @click="addExamFunc()">Add exam</el-button>
+      </template>
+    </FilterBar>
+    <el-card shadow="never" class="table-card">
       <testing />
-      <el-table :data="examdata" height="600" style="width: 100%" size="small" stripe>
+      <el-table :data="examdata" height="600" style="width: 100%">
         <el-table-column prop="title" label="Exam"  />
         <el-table-column prop="classes.name" label="Class"  />
         <el-table-column label="Section" width="120">
@@ -109,9 +86,8 @@
         v-model:current-page="query.page"
         v-model:page-size="query.limit"
         :page-sizes="[10, 15, 20, 30, 50, 100]"
-        :small="small"
         :disabled="disabled"
-        background="white"
+        background
         layout="total, sizes, prev, pager, next, jumper"
         :total="total"
         @size-change="handleSizeChange"
@@ -391,69 +367,4 @@ export default {
 };
 </script>
 
-<style scoped>
-.compact-filter-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  background: white;
-  padding: 12px 20px;
-  border-radius: 8px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-  margin-bottom: 16px;
-  border: 1px solid #e4e7ed;
-}
-
-.filter-section {
-  display: flex;
-  gap: 16px;
-  align-items: center;
-  flex: 1;
-  flex-wrap: wrap;
-}
-
-.search-controls {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-}
-
-.search-controls .el-input {
-  width: 280px;
-  min-width: 200px;
-}
-
-.filter-controls {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-}
-
-.filter-controls .el-tree-select {
-  width: 220px;
-}
-
-.filter-controls .el-date-picker {
-  width: 180px;
-}
-
-.action-section {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-left: 16px;
-}
-
-.action-btn {
-  min-width: 44px;
-  height: 36px;
-  border-radius: 6px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-  transition: all 0.3s ease;
-}
-
-.action-btn:hover {
-  transform: translateY(-1px);
-}
-</style>
 

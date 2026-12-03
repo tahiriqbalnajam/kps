@@ -1,22 +1,17 @@
 <template>
   <div class="app-container">
 
-    <!-- Filter header -->
-    <div class="compact-filter-header">
-      <div class="filter-section">
-        <el-select v-model="filter.class_id" placeholder="All Classes" clearable @change="onClassChange" class="filter-select">
-          <el-option v-for="cls in classes" :key="cls.id" :label="cls.name" :value="cls.id" />
-        </el-select>
-        <el-select v-model="filter.subject_id" placeholder="All Subjects" clearable :disabled="!filter.class_id" class="filter-select">
-          <el-option v-for="sub in subjects" :key="sub.id" :label="sub.title" :value="sub.id" />
-        </el-select>
-      </div>
-      <div class="action-section">
-        <el-button type="primary" :loading="loading" @click="loadReport">
-          <el-icon><DataAnalysis /></el-icon>&nbsp;Generate Report
-        </el-button>
-      </div>
-    </div>
+    <FilterBar>
+      <el-select v-model="filter.class_id" placeholder="All classes" clearable @change="onClassChange">
+        <el-option v-for="cls in classes" :key="cls.id" :label="cls.name" :value="cls.id" />
+      </el-select>
+      <el-select v-model="filter.subject_id" placeholder="All subjects" clearable :disabled="!filter.class_id">
+        <el-option v-for="sub in subjects" :key="sub.id" :label="sub.title" :value="sub.id" />
+      </el-select>
+      <template #actions>
+        <el-button type="primary" icon="DataAnalysis" :loading="loading" @click="loadReport">Show report</el-button>
+      </template>
+    </FilterBar>
 
     <!-- Summary strip -->
     <el-card v-if="loaded && report.length > 0" class="summary-card" shadow="never">
@@ -46,7 +41,7 @@
       <el-icon :size="36" class="is-loading"><Loading /></el-icon>
       <p style="color:#909399;margin-top:12px">Generating report...</p>
     </div>
-    <el-empty v-else-if="!loaded" description="Set filters and click 'Generate Report'" :image-size="160" style="margin-top:40px" />
+    <el-empty v-else-if="!loaded" description="Pick filters, then select Show report" :image-size="160" style="margin-top:40px" />
     <el-empty v-else-if="report.length === 0" description="No syllabus data found for the selected filters." style="margin-top:40px" />
 
     <!-- Report cards grid -->
@@ -180,22 +175,6 @@ export default {
 </script>
 
 <style scoped>
-.compact-filter-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  background: #fff;
-  padding: 12px 20px;
-  border-radius: 8px;
-  box-shadow: 0 2px 8px rgba(0,0,0,.08);
-  margin-bottom: 16px;
-  border: 1px solid #e4e7ed;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-.filter-section { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; flex: 1; }
-.filter-select  { width: 160px; }
-.action-section { display: flex; align-items: center; }
 .summary-card { margin-bottom: 24px; border-radius: 8px; }
 .stat-col { text-align: center; padding: 12px 0; border-right: 1px solid #f0f2f5; }
 .stat-col:last-child { border-right: none; }

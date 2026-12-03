@@ -1,156 +1,118 @@
 <template>
   <div class="app-container">
-    <div class="filter-container">
-      <el-card class="box-card">
-        <head-controls>
-          <el-row justify="space-between">
-            <el-col :span="12">
-              <el-row :gutter="20">
-                <el-col :xs="6" :sm="6" :md="6" :lg="6" :xl ="6">
-                  <el-select v-model="query.status" class="filter-item" @change="handleFilter">
-                    <el-option label="Active" value="active" />
-                    <el-option label="Inactive" value="inactive" />
-                    <el-option label="All" value="all" />
-                  </el-select>
-                </el-col>
-                <el-col :xs="6" :sm="6" :md="6" :lg="6" :xl ="6">
-                  <el-select v-model="query.filtercol" placeholder="Filter" class="filter-item">
-                    <el-option v-for="filter in filtercol" :key="filter.col" :label="filter.display" :value="filter.col" />
-                  </el-select>
-                </el-col>
-                <el-col :xs="6" :sm="6" :md="6" :lg="6" :xl ="6">
-                  <el-input v-model="query.keyword" placeholder="Teacher info" class="filter-item" v-on:input="debounceInput" />
-                </el-col>
-                <el-col :xs="6" :sm="6" :md="6" :lg="6" :xl ="6">
-                  <el-button  class="filter-item" type="primary" :icon="Search"  @click="handleFilter">
-                    {{ $t('table.search') }}
-                  </el-button>
-                </el-col>
-              </el-row>
-            </el-col>
-            <el-col :span="12">
-              <el-row :gutter="20" justify="end">
-                <el-col :span="3">
-                  <el-tooltip content="Add Teacher" placement="top">
-                    <el-button class="filter-item" style="margin-left: 10px;" type="info" :icon="el-icon-plus" @click="openAddNew()">
-                        <el-icon :size="15"><Plus /></el-icon>
-                    </el-button>
-                  </el-tooltip>
-                </el-col>
-                <el-col :span="2">
-                  <el-tooltip content="Teacher Excel" placement="top">
-                    <el-button class="filter-item" :loading="downloadLoading"  type="danger" :icon="Search"  @click="handleDownload">
-                      <el-icon><Download /></el-icon>
-                  </el-button>
-                  </el-tooltip>
-                </el-col>
-              </el-row>
-            </el-col>
-          </el-row>             
-        </head-controls>
-      </el-card>
-    </div>
-    <el-table
-      :data="list"
-      style="width: 100%;"
-      size="small"
-      max-height="500"
-
-    >
-      <el-table-column label="Name">
-        <template #default="scope">
-          <el-link :href="'#/teacher/profile/'+ scope.row.id">
-            {{ scope.row.name }}
-          </el-link>
-        </template>
-      </el-table-column>
-      <el-table-column label="ID" prop="teacher_special_id" />
-      <el-table-column label="Designation" prop="designation" show-overflow-tooltip />
-      <el-table-column label="Test Avg" align="center" width="90">
-        <template #default="scope">
-          <el-tag v-if="scope.row.avg_pct != null" size="small" :type="avgTagType(scope.row.avg_pct)">
-            {{ Math.round(scope.row.avg_pct) }}%
-          </el-tag>
-          <span v-else class="no-avg">—</span>
-        </template>
-      </el-table-column>
-      <el-table-column label="CNIC" prop="cnic" />
-      <el-table-column label="Phone" prop="phone" />
-      <el-table-column label="User Account">
-        <template #default="scope">
-          <router-link
-            v-if="scope.row.user"
-            :to="`/administrator/users/edit/${scope.row.user.id}`"
-            class="user-account-link"
-          >
-            {{ scope.row.user.email }}
-          </router-link>
-          <el-button
-            v-else
-            size="small"
-            type="warning"
-            @click="handleCreateAccount(scope.row)"
-          >Create Account</el-button>
-        </template>
-      </el-table-column>
-      <el-table-column label="Gender" align="center" width="70">
-        <template #default="scope">
-          {{ genderShort(scope.row.gender) }}
-        </template>
-      </el-table-column>
-      <el-table-column label="Assigned Class" min-width="110">
-        <template #default="scope">
-          {{ scope.row.class_name || '—' }}
-        </template>
-      </el-table-column>
-      <el-table-column label="Pay" prop="pay" />
-      <el-table-column align="right">
-        <template slot="header" #header="scope">
-          <el-input ref="search" v-model="query.keyword" size="mini" placeholder="Type to search" v-on:input="debounceInput" />
-        </template>
-        <template #default="scope">
-          <el-button-group>
-            <el-button
-              size="small"
-              type="primary"
-              @click="openIDCard(scope.row)"
-              title="Print ID Card"
+    <FilterBar>
+      <el-select v-model="query.filtercol" placeholder="Search by" style="width: 130px">
+        <el-option v-for="filter in filtercol" :key="filter.col" :label="filter.display" :value="filter.col" />
+      </el-select>
+      <el-input v-model="query.keyword" placeholder="Search teachers" class="fb-search" prefix-icon="Search" clearable @input="debounceInput" @keyup.enter="handleFilter" />
+      <el-select v-model="query.status" placeholder="Status" @change="handleFilter">
+        <el-option label="Active" value="active" />
+        <el-option label="Inactive" value="inactive" />
+        <el-option label="All teachers" value="all" />
+      </el-select>
+      <template #actions>
+        <el-button icon="Download" :loading="downloadLoading" @click="handleDownload">Export</el-button>
+        <el-button type="primary" icon="Plus" @click="openAddNew()">Add teacher</el-button>
+      </template>
+    </FilterBar>
+    <el-card shadow="never" class="table-card">
+      <el-table
+        :data="list"
+        style="width: 100%;"
+        max-height="560"
+      >
+        <el-table-column label="Name">
+          <template #default="scope">
+            <el-link :href="'#/teacher/profile/'+ scope.row.id">
+              {{ scope.row.name }}
+            </el-link>
+          </template>
+        </el-table-column>
+        <el-table-column label="ID" prop="teacher_special_id" />
+        <el-table-column label="Designation" prop="designation" show-overflow-tooltip />
+        <el-table-column label="Test Avg" align="center" width="90">
+          <template #default="scope">
+            <el-tag v-if="scope.row.avg_pct != null" size="small" :type="avgTagType(scope.row.avg_pct)">
+              {{ Math.round(scope.row.avg_pct) }}%
+            </el-tag>
+            <span v-else class="no-avg">—</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="CNIC" prop="cnic" />
+        <el-table-column label="Phone" prop="phone" />
+        <el-table-column label="User Account">
+          <template #default="scope">
+            <router-link
+              v-if="scope.row.user"
+              :to="`/administrator/users/edit/${scope.row.user.id}`"
+              class="user-account-link"
             >
-              <el-icon :size="15"><Postcard /></el-icon>
-            </el-button>
+              {{ scope.row.user.email }}
+            </router-link>
+            <el-button
+              v-else
+              size="small"
+              type="warning"
+              @click="handleCreateAccount(scope.row)"
+            >Create Account</el-button>
+          </template>
+        </el-table-column>
+        <el-table-column label="Gender" align="center" width="70">
+          <template #default="scope">
+            {{ genderShort(scope.row.gender) }}
+          </template>
+        </el-table-column>
+        <el-table-column label="Assigned Class" min-width="110">
+          <template #default="scope">
+            {{ scope.row.class_name || '—' }}
+          </template>
+        </el-table-column>
+        <el-table-column label="Pay" prop="pay" />
+        <el-table-column align="right">
+          <template slot="header" #header="scope">
+            <el-input ref="search" v-model="query.keyword" size="mini" placeholder="Type to search" v-on:input="debounceInput" />
+          </template>
+          <template #default="scope">
+            <el-button-group>
+              <el-button
+                size="small"
+                type="primary"
+                @click="openIDCard(scope.row)"
+                title="Print ID Card"
+              >
+                <el-icon :size="15"><Postcard /></el-icon>
+              </el-button>
 
-            <el-button
-              size="small"
-              @click="handleEdit(scope.row.id, scope.row.name)"
-              title="Edit"
-            >
-              <el-icon :size="15"><Edit /></el-icon>
-            </el-button>
-            <el-button
-              size="small"
-              type="danger"
-              @click="handleDelete(scope.row.id, scope.row.name)"
-              title="Delete"
-            ><el-icon :size="15"><Delete /></el-icon></el-button>
-          </el-button-group>
-        </template>
-      </el-table-column>
-    </el-table>
-    <div class="demo-pagination-block">
+              <el-button
+                size="small"
+                @click="handleEdit(scope.row.id, scope.row.name)"
+                title="Edit"
+              >
+                <el-icon :size="15"><Edit /></el-icon>
+              </el-button>
+              <el-button
+                size="small"
+                type="danger"
+                @click="handleDelete(scope.row.id, scope.row.name)"
+                title="Delete"
+              ><el-icon :size="15"><Delete /></el-icon></el-button>
+            </el-button-group>
+          </template>
+        </el-table-column>
+      </el-table>
       <el-pagination
         v-show="total>0"
         v-model:current-page="query.page"
         v-model:page-size="query.limit"
         :page-sizes="[10, 15, 20, 30, 50, 100]"
-        :small="small"
         :disabled="disabled"
-        background="white"
+        background
         layout="total, sizes, prev, pager, next, jumper"
         :total="total"
         @size-change="handleSizeChange"
         @current-change="handleCurrentChange"
       />
-    </div>
+    </el-card>
     <el-drawer
       title="Edit Record"
       :modelValue="editnow"

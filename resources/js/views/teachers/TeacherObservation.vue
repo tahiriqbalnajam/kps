@@ -1,16 +1,23 @@
 <template>
   <div class="app-container">
-    <!-- Add the top button -->
-    <div class="filter-container mb-4">
-      <el-button
-        type="primary"
-        @click="showFormDrawer = true"
-        class="filter-item"
-      >
-        <el-icon><Plus /></el-icon>
-        Add Observation
-      </el-button>
-    </div>
+    <FilterBar>
+      <el-select v-model="query.teacher_id" placeholder="All teachers" clearable filterable @change="handleFilter">
+        <el-option v-for="teacher in teachers" :key="teacher.id" :label="teacher.name" :value="teacher.id" />
+      </el-select>
+      <el-date-picker
+        v-model="dateRange"
+        type="daterange"
+        range-separator="to"
+        start-placeholder="From"
+        end-placeholder="To"
+        value-format="YYYY-MM-DD"
+        @change="handleDateRangeChange"
+      />
+      <el-button icon="RefreshLeft" @click="resetFilters">Reset</el-button>
+      <template #actions>
+        <el-button type="primary" icon="Plus" @click="showFormDrawer = true">Add observation</el-button>
+      </template>
+    </FilterBar>
 
     <!-- Move the form to a drawer -->
     <el-drawer
@@ -98,52 +105,7 @@
       </template>
     </el-drawer>
 
-    <!-- Previous Reports Table -->
-    <el-card class="box-card mt-4">
-      <div slot="header" class="clearfix">
-        <span>Previous Observation Reports</span>
-      </div>
-
-      <!-- Add Filter Section -->
-      <div class="filter-section mb-4">
-        <el-row :gutter="20">
-          <el-col :span="8">
-            <el-form-item label="Filter by Teacher">
-              <el-select 
-                v-model="query.teacher_id" 
-                placeholder="Select Teacher" 
-                clearable
-                @change="handleFilter"
-              >
-                <el-option
-                  v-for="teacher in teachers"
-                  :key="teacher.id"
-                  :label="teacher.name"
-                  :value="teacher.id"
-                />
-              </el-select>
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="Date Range">
-              <el-date-picker
-                v-model="dateRange"
-                type="daterange"
-                range-separator="to"
-                start-placeholder="Start date"
-                end-placeholder="End date"
-                value-format="YYYY-MM-DD"
-                @change="handleDateRangeChange"
-              />
-            </el-form-item>
-          </el-col>
-          <el-col :span="4" class="filter-buttons">
-            <el-button type="primary" @click="handleFilter">Filter</el-button>
-            <el-button @click="resetFilters">Reset</el-button>
-          </el-col>
-        </el-row>
-      </div>
-
+    <el-card shadow="never" class="table-card">
       <el-table :data="observations" style="width: 100%" v-loading="tableLoading">
         <el-table-column prop="teacher.name" label="Teacher" />
         <el-table-column prop="observation_date" label="Date" />
@@ -157,7 +119,6 @@
           </template>
         </el-table-column>
       </el-table>
-
       <pagination
         v-show="total > 0"
         :total="total"

@@ -1,22 +1,17 @@
 <template>
   <div class="app-container">
 
-    <!-- Filter header -->
-    <div class="compact-filter-header">
-      <div class="filter-section">
-        <el-select v-model="filter.class_id" placeholder="Select Class" clearable @change="onClassChange" class="filter-select">
-          <el-option v-for="cls in classes" :key="cls.id" :label="cls.name" :value="cls.id" />
-        </el-select>
-        <el-select v-model="filter.subject_id" placeholder="Select Subject" clearable :disabled="!filter.class_id" @change="loadChapters" class="filter-select">
-          <el-option v-for="sub in subjects" :key="sub.id" :label="sub.title" :value="sub.id" />
-        </el-select>
-      </div>
-      <div class="action-section">
-        <el-button type="primary" :disabled="!filter.subject_id" @click="openChapterForm()">
-          <el-icon><Plus /></el-icon>&nbsp;Add Chapter
-        </el-button>
-      </div>
-    </div>
+    <FilterBar>
+      <el-select v-model="filter.class_id" placeholder="Select class" clearable @change="onClassChange">
+        <el-option v-for="cls in classes" :key="cls.id" :label="cls.name" :value="cls.id" />
+      </el-select>
+      <el-select v-model="filter.subject_id" placeholder="Select subject" clearable :disabled="!filter.class_id" @change="loadChapters">
+        <el-option v-for="sub in subjects" :key="sub.id" :label="sub.title" :value="sub.id" />
+      </el-select>
+      <template #actions>
+        <el-button type="primary" icon="Plus" :disabled="!filter.subject_id" @click="openChapterForm()">Add chapter</el-button>
+      </template>
+    </FilterBar>
 
     <!-- No filter selected -->
     <el-empty v-if="!filter.subject_id" description="Select a class and subject to manage its syllabus" :image-size="160" style="margin-top:60px" />
@@ -283,22 +278,6 @@ export default {
 </script>
 
 <style scoped>
-.compact-filter-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  background: #fff;
-  padding: 12px 20px;
-  border-radius: 8px;
-  box-shadow: 0 2px 8px rgba(0,0,0,.08);
-  margin-bottom: 16px;
-  border: 1px solid #e4e7ed;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-.filter-section { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; flex: 1; }
-.filter-select  { width: 160px; }
-.action-section { display: flex; align-items: center; }
 .chapter-collapse { border-radius: 8px; }
 .chapter-header {
   display: flex;

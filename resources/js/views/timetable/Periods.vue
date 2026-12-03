@@ -1,83 +1,57 @@
 <template>
     <div class="app-container">
-      <div class="filter-container">
-        <el-card class="box-card">
-          <head-controls>
-            <el-row justify="space-between">
-              <el-col :span="12">
-                <el-row :gutter="20">
-                  <el-col :xs="8" :sm="8" :md="8" :lg="8" :xl ="8">
-                    <el-input v-model="query.keyword" placeholder="Type to search"/>
-                  </el-col>
-                  <el-col :xs="8" :sm="8" :md="8" :lg="8" :xl ="8">
-                    <el-button  class="filter-item" type="primary" :icon="Search"  @click="handleFilter">
-                      {{ $t('table.search') }}
-                    </el-button>
-                  </el-col>
-                </el-row>
-              </el-col>
-              <el-col :span="12">
-                <el-row :gutter="20" justify="end">
-                  <el-col :span="3">
-                    <el-tooltip content="Add Period" placement="top">
-                      <el-button class="filter-item" style="margin-left: 10px;" type="info" :icon="el-icon-plus" @click="openAddNew()">
-                          <el-icon :size="15"><Plus /></el-icon>
-                      </el-button>
-                    </el-tooltip>
-                  </el-col>
-                </el-row>
-              </el-col>
-            </el-row>             
-          </head-controls>
-        </el-card>
-      </div>
-      <el-table
-        :data="list"
-        style="width: 100%;"
-        size="small"
-        max-height="500"
-  
-      >
-        <el-table-column label="ID" prop="id" />
-        <el-table-column label="Title" prop="title" />
-        <el-table-column label="Start time" prop="start" />
-        <el-table-column label="End Time" prop="end" />
-        <el-table-column align="right">
-          <template slot="header" #header="scope">
-            <el-input ref="search" v-model="query.keyword" size="mini" placeholder="Type to search" v-on:input="debounceInput" />
-          </template>
-          <template #default="scope">
-            <el-button
-              circle
-              size="mini"
-              @click="handleEdit(scope.row.id, scope.row.title)"
-            >
-              <el-icon :size="15"><Edit /></el-icon>
-            </el-button>
-            <el-button
-              circle
-              size="mini"
-              type="danger"
-              @click="handleDelete(scope.row.id, scope.row.title)"
-            ><el-icon :size="15"><Delete /></el-icon></el-button>
-          </template>
-        </el-table-column>
-      </el-table>
-      <div class="demo-pagination-block">
+      <FilterBar>
+        <el-input v-model="query.keyword" placeholder="Search periods" class="fb-search" prefix-icon="Search" clearable @keyup.enter="handleFilter" @clear="handleFilter" />
+        <template #actions>
+          <el-button type="primary" icon="Plus" @click="openAddNew()">Add period</el-button>
+        </template>
+      </FilterBar>
+      <el-card shadow="never" class="table-card">
+        <el-table
+          :data="list"
+          style="width: 100%;"
+          size="small"
+          max-height="500"
+
+        >
+          <el-table-column label="ID" prop="id" />
+          <el-table-column label="Title" prop="title" />
+          <el-table-column label="Start time" prop="start" />
+          <el-table-column label="End Time" prop="end" />
+          <el-table-column align="right">
+            <template slot="header" #header="scope">
+              <el-input ref="search" v-model="query.keyword" size="mini" placeholder="Type to search" v-on:input="debounceInput" />
+            </template>
+            <template #default="scope">
+              <el-button
+                circle
+                size="mini"
+                @click="handleEdit(scope.row.id, scope.row.title)"
+              >
+                <el-icon :size="15"><Edit /></el-icon>
+              </el-button>
+              <el-button
+                circle
+                size="mini"
+                type="danger"
+                @click="handleDelete(scope.row.id, scope.row.title)"
+              ><el-icon :size="15"><Delete /></el-icon></el-button>
+            </template>
+          </el-table-column>
+        </el-table>
         <el-pagination
           v-show="total>0"
           v-model:current-page="query.page"
           v-model:page-size="query.limit"
           :page-sizes="[10, 15, 20, 30, 50, 100]"
-          :small="small"
           :disabled="disabled"
-          background="white"
+          background
           layout="total, sizes, prev, pager, next, jumper"
           :total="total"
           @size-change="handleSizeChange"
           @current-change="handleCurrentChange"
         />
-      </div>
+      </el-card>
       <el-drawer
         title="Add Periods"
         :modelValue="editnow"

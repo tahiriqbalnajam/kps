@@ -1,6 +1,7 @@
 <template>
   <div class="app-container scroll-y">
-    <custom-table :table-data="tableData" :table-column="basicColumn" :table-option="tableOption"
+    <el-card shadow="never" class="table-card">
+    <custom-table :table-data="tableData" :stripe="false" :border="false" :table-column="basicColumn" :table-option="tableOption"
                   :pagination="pagination" :paginate="true" :page-sizes="pageSizes" :loading="loading"
                   @table-action="tableActions" @set-params="setParams">
       <template #name="scope">
@@ -17,6 +18,7 @@
         </div>
       </template>
     </custom-table>
+    </el-card>
 
     <el-dialog v-model="dialogVisible" :title="'Edit Permissions - ' + currentRole.name">
       <div v-loading="dialogLoading" class="form-container">

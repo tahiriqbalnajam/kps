@@ -1,32 +1,19 @@
 <template>
   <div class="app-container">
-    <div class="filter-container">
-      <head-controls>
-        <el-row :gutter="20" align="middle">
-          <el-col :span="6">
-            <el-date-picker
-              v-model="selectedYear"
-              type="year"
-              format="YYYY"
-              value-format="YYYY"
-              placeholder="Select year"
-              @change="fetchReport"
-              style="width: 100%"
-            />
-          </el-col>
-          <el-col :span="4">
-            <el-button type="primary" @click="fetchReport" :loading="loading">
-              <i class="bi bi-search me-1"></i> Generate
-            </el-button>
-          </el-col>
-          <el-col :span="4">
-            <el-button type="success" @click="printReport" :disabled="!hasData">
-              <i class="bi bi-printer me-1"></i> Print
-            </el-button>
-          </el-col>
-        </el-row>
-      </head-controls>
-    </div>
+    <FilterBar>
+      <el-date-picker
+        v-model="selectedYear"
+        type="year"
+        format="YYYY"
+        value-format="YYYY"
+        placeholder="Select year"
+        @change="fetchReport"
+      />
+      <template #actions>
+        <el-button icon="Printer" :disabled="!hasData" @click="printReport">Print</el-button>
+        <el-button type="primary" icon="Search" :loading="loading" @click="fetchReport">Show report</el-button>
+      </template>
+    </FilterBar>
 
     <div v-if="loading" v-loading="loading" style="min-height: 200px"></div>
 
@@ -176,7 +163,8 @@ export default {
 }
 
 @media print {
-  .filter-container { display: none !important; }
+  .filter-container,
+  .filter-bar { display: none !important; }
   .print-header     { display: block !important; }
   .el-card          { break-inside: avoid; page-break-inside: avoid; }
 }

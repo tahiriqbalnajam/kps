@@ -44,24 +44,18 @@
 </script>
 <template>
   <div class="app-container">
-      <div class="filter-container">
-          <head-controls>
-            <el-form-item label="Account Name">
-              <el-row :gutter="10">
-                 <el-col :span="16">
-                  <el-input
-                    v-model="$this.query.keyword"
-                    label="Search account"
-                    placeholder="Enter name"
-                  />
-                </el-col>
-                <el-col :span="6">
-                  <el-button type="primary" @click="search()" :disabled="!$this.query.keyword">Search</el-button>
-                </el-col>
-              </el-row>
-            </el-form-item>
-          </head-controls>
-      </div>
+    <FilterBar>
+      <el-input
+        v-model="$this.query.keyword"
+        placeholder="Search accounts by name"
+        class="fb-search"
+        prefix-icon="Search"
+        clearable
+        @keyup.enter="$this.query.keyword && search()"
+      />
+      <el-button type="primary" :disabled="!$this.query.keyword" @click="search()">Search</el-button>
+    </FilterBar>
+    <el-card shadow="never" class="table-card">
       <el-table :data="$this.accounts" style="width: 100%" max-height="600px">
         <el-table-column prop="accounts.name" label="Name" />
         <el-table-column prop="accounts.phone" label="Phone#" />
@@ -69,20 +63,18 @@
         <el-table-column prop="naam" label="Naam(Dr)" />
         <el-table-column prop="balance" label="Balance" />
       </el-table>
-      <div class="demo-pagination-block">
-        <el-pagination
-          v-show="$this.query.total > 0"
-          v-model:current-page="$this.query.page"
-          v-model:page-size="$this.query.limit"
-          :page-sizes="[10, 15, 20, 30, 50, 100]"
-          :small="small"
-          :disabled="disabled"
-          background="white"
-          layout="total, sizes, prev, pager, next, jumper"
-          :total="$this.query.total"
-          @size-change="handleSizeChange"
-          @current-change="handleCurrentChange"
-        />
-      </div>
+      <el-pagination
+        v-show="$this.query.total > 0"
+        v-model:current-page="$this.query.page"
+        v-model:page-size="$this.query.limit"
+        :page-sizes="[10, 15, 20, 30, 50, 100]"
+        :disabled="disabled"
+        background
+        layout="total, sizes, prev, pager, next, jumper"
+        :total="$this.query.total"
+        @size-change="handleSizeChange"
+        @current-change="handleCurrentChange"
+      />
+    </el-card>
   </div>
 </template>

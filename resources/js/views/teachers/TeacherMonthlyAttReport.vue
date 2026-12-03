@@ -1,29 +1,18 @@
 <template>
   <div class="app-container">
-     <div class="filter-container">
-         <head-controls>
-          <el-row>
-            <el-col :span="12">
-              <el-row :gutter="20">
-                <el-col :span="12">
-                  <el-form-item label="Select Month">
-                    <el-date-picker
-                        v-model="query.month"
-                        type="month"
-                        format="MMM"
-                        value-format="YYYY-MM-DD"
-                        placeholder="Pick a month" 
-                    />
-                  </el-form-item>
-                </el-col>
-                <el-col :span="12">
-                  <el-button type="primary" :loading="loading"  @click="getList()">{{ loading ? 'Submitting ...' : 'Get report' }}</el-button>
-                </el-col>
-              </el-row>
-            </el-col>
-          </el-row>
-         </head-controls>
-     </div>
+    <FilterBar>
+      <el-date-picker
+        v-model="query.month"
+        type="month"
+        format="MMM YYYY"
+        value-format="YYYY-MM-DD"
+        placeholder="Pick a month"
+      />
+      <template #actions>
+        <el-button type="primary" icon="Search" :loading="loading" @click="getList()">Show report</el-button>
+      </template>
+    </FilterBar>
+     <el-card shadow="never" class="box-card">
      <el-scrollbar height="500px">
        <table class="tblwdborder">
            <tr>
@@ -48,6 +37,7 @@
            </tr>
        </table>
    </el-scrollbar>
+     </el-card>
  </div>
 </template>
 

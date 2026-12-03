@@ -1,38 +1,39 @@
 <template>
   <div class="app-container">
-    <div class="filter-container">
-      <el-button class="filter-item" style="margin-left: 10px;" type="success" @click="editnow = true">
-        <el-icon class="el-icon--left">
-            <Plus />
-          </el-icon> Add Fee Type
-      </el-button>
-    </div>
-    <el-table
-        :data="feetypes"
-        style="width: 100%"
-      >
-      <el-table-column label="ID" prop="id" />
-      <el-table-column label="Title" prop="title" />
-      <el-table-column label="Amount" prop="amount" />
-      <el-table-column align="right">
-      <template slot="header" #header="scope">
-        <el-input ref="search" v-model="query.keyword" size="mini" placeholder="Type to search" v-on:input="debounceInput" />
+    <FilterBar>
+      <span class="fb-note">{{ total }} fee types</span>
+      <template #actions>
+        <el-button type="primary" icon="Plus" @click="editnow = true">Add fee type</el-button>
       </template>
-      <template #default="scope">
-        <el-button
-          size="mini"
-          @click="handleEdit(scope.row.id, scope.row.title)"
-          ><el-icon><Edit /></el-icon></el-button>
-        <el-button
-          v-if="scope.row.title !== 'Monthly Fee'"
-          size="mini"
-          type="danger"
-          @click="handleDelete(scope.row.id, scope.row.title)"
-        ><el-icon><Delete /></el-icon></el-button>
-      </template>
-      </el-table-column>
-    </el-table>
-   <pagination v-show="total>0" :total="total" :page.sync="query.page" :limit.sync="query.limit" @pagination="getList" />
+    </FilterBar>
+    <el-card shadow="never" class="table-card">
+      <el-table
+          :data="feetypes"
+          style="width: 100%"
+        >
+        <el-table-column label="ID" prop="id" />
+        <el-table-column label="Title" prop="title" />
+        <el-table-column label="Amount" prop="amount" />
+        <el-table-column align="right">
+        <template slot="header" #header="scope">
+          <el-input ref="search" v-model="query.keyword" size="mini" placeholder="Type to search" v-on:input="debounceInput" />
+        </template>
+        <template #default="scope">
+          <el-button
+            size="mini"
+            @click="handleEdit(scope.row.id, scope.row.title)"
+            ><el-icon><Edit /></el-icon></el-button>
+          <el-button
+            v-if="scope.row.title !== 'Monthly Fee'"
+            size="mini"
+            type="danger"
+            @click="handleDelete(scope.row.id, scope.row.title)"
+          ><el-icon><Delete /></el-icon></el-button>
+        </template>
+        </el-table-column>
+      </el-table>
+      <pagination v-show="total>0" :total="total" :page.sync="query.page" :limit.sync="query.limit" @pagination="getList" />
+    </el-card>
     <el-drawer
       title="Edit Record"
       :modelValue="editnow"

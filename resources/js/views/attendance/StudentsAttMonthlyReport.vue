@@ -1,41 +1,26 @@
 <template>
   <div class="app-container">
-    <div class="filter-container">
-      <head-controls>
-        <el-row :gutter="20">
-          <el-col :span="5">
-            <el-form-item>
-              <el-tree-select 
-                check-strictly
-                v-model="query.class" 
-                :data="classes"
-                placeholder="Select class/group..." 
-                clearable 
-                class="filter-item"
-              />
-            </el-form-item>
-          </el-col>
-          <el-col :span="5">
-            <el-form-item>
-              <el-date-picker
-                v-model="query.month"
-                type="month"
-                format="MMM"
-                value-format="YYYY-MM-DD"
-                placeholder="Pick a month" 
-              />
-             </el-form-item>
-          </el-col>
-          <el-col :span="5">
-            <el-button type="primary" :loading="loading" :disabled="!query.class || !query.month" @click="getReport()">
-              {{ loading ? 'Submitting ...' : 'get report' }}
-            </el-button>
-          </el-col>
-        </el-row>
-      </head-controls>
-    </div>
+    <FilterBar>
+      <el-tree-select
+        v-model="query.class"
+        check-strictly
+        :data="classes"
+        placeholder="Select class"
+        clearable
+      />
+      <el-date-picker
+        v-model="query.month"
+        type="month"
+        format="MMM YYYY"
+        value-format="YYYY-MM-DD"
+        placeholder="Pick a month"
+      />
+      <template #actions>
+        <el-button type="primary" icon="Search" :loading="loading" :disabled="!query.class || !query.month" @click="getReport()">Show report</el-button>
+      </template>
+    </FilterBar>
     
-    <el-card class="box-card">
+    <el-card class="box-card" shadow="never">
       <el-scrollbar max-height="700px">
         <table class="tblwdborder">
           <tr>

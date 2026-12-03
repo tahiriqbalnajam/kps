@@ -1,65 +1,65 @@
 <template>
   <div class="app-container">
-    <div class="filter-container">
-      <el-button style="margin-right: 10px;" type="success" @click="payFee(null)">
-        <el-icon class="el-icon--left"><Money /></el-icon>Pay Fee
-      </el-button>
-      <el-button type="danger" :loading="smsloading" @click="addSmsQueue()">
-       <el-icon class="el-icon--left"><Message /></el-icon> Add to SMS Queue
-      </el-button>
-    </div>
-    <el-table
-      ref="tbl_pendingfee"
-      :data="pendingfee"
-      style="width: 100%"
-      :loading="loading"
-      @selection-change="handleSelectionChange"
-      size="small"
-    >
-      <el-table-column
-        type="selection"
-        width="55"
-      />
-      <el-table-column label="Student" prop="name" />
-      <el-table-column label="Parent" prop="parent" />
-      <el-table-column label="Phone" prop="phone" />
-      <el-table-column label="Class" prop="classname" />
-      <el-table-column label="Paid Till">
-        <template #default="scope">
-          <span style="font-weight:bold; color: #000">{{ dateformat(scope.row.payment_to_date)}}</span>
-        </template>
-      </el-table-column>
-      <el-table-column label="Paid at">
-        <template #default="scope">
-          {{ dateformat(scope.row.paidat)}}
-        </template>
-      </el-table-column>
-      <el-table-column align="right">
-        <template slot="header" #header="scope">
-          <el-input ref="search" v-model="query.keyword" size="small" placeholder="Type to search" v-on:input="debounceInput" />
-        </template>
-        <template #default="scope">
-          <el-button
-            size="small"
-            type="danger"
-            @click="payFee(scope.row.id, scope.row.name)"
-          >Pay Fee</el-button>
-        </template>
-      </el-table-column>
-    </el-table>
-    <el-pagination
-        v-show="total>0"
-        v-model:current-page="query.page"
-        v-model:page-size="query.limit"
-        :page-sizes="[10, 15, 20, 30, 50, 100]"
-        :small="small"
-        :disabled="disabled"
-        background="white"
-        layout="total, sizes, prev, pager, next, jumper"
-        :total="total"
-        @size-change="handleSizeChange"
-        @current-change="handleCurrentChange"
-      />
+    <FilterBar>
+      <span class="fb-note">{{ total }} students with pending fee</span>
+      <template #actions>
+        <el-button icon="Message" :loading="smsloading" @click="addSmsQueue()">Add to SMS queue</el-button>
+        <el-button type="primary" icon="Money" @click="payFee(null)">Pay fee</el-button>
+      </template>
+    </FilterBar>
+    <el-card shadow="never" class="table-card">
+      <el-table
+        ref="tbl_pendingfee"
+        :data="pendingfee"
+        style="width: 100%"
+        :loading="loading"
+        @selection-change="handleSelectionChange"
+        size="small"
+      >
+        <el-table-column
+          type="selection"
+          width="55"
+        />
+        <el-table-column label="Student" prop="name" />
+        <el-table-column label="Parent" prop="parent" />
+        <el-table-column label="Phone" prop="phone" />
+        <el-table-column label="Class" prop="classname" />
+        <el-table-column label="Paid Till">
+          <template #default="scope">
+            <span style="font-weight:bold; color: #000">{{ dateformat(scope.row.payment_to_date)}}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="Paid at">
+          <template #default="scope">
+            {{ dateformat(scope.row.paidat)}}
+          </template>
+        </el-table-column>
+        <el-table-column align="right">
+          <template slot="header" #header="scope">
+            <el-input ref="search" v-model="query.keyword" size="small" placeholder="Type to search" v-on:input="debounceInput" />
+          </template>
+          <template #default="scope">
+            <el-button
+              size="small"
+              type="danger"
+              @click="payFee(scope.row.id, scope.row.name)"
+            >Pay Fee</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+      <el-pagination
+          v-show="total>0"
+          v-model:current-page="query.page"
+          v-model:page-size="query.limit"
+          :page-sizes="[10, 15, 20, 30, 50, 100]"
+          :disabled="disabled"
+          background
+          layout="total, sizes, prev, pager, next, jumper"
+          :total="total"
+          @size-change="handleSizeChange"
+          @current-change="handleCurrentChange"
+        />
+    </el-card>
     <pay-fee v-if="openpayfee" :openpayfee="openpayfee" :stdid="stdid" @donePayFee="donePayFee" />
     <fee-print v-if="openfeeprint" :feeid="feeid" :openfeeprint="openfeeprint" @doneFeePrint="doneFeePrint" />
   </div>

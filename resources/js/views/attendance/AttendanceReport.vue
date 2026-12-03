@@ -1,21 +1,15 @@
 <template>
   <div class="app-container">
-    <div class="filter-container">
-      <head-controls>
-        <el-row :gutter="20">
-          <el-col :span="6">
-            <el-date-picker
-              v-model="selectedMonth"
-              type="month"
-              format="YYYY-MM"
-              value-format="YYYY-MM"
-              placeholder="Select month"
-              @change="fetchAttendanceReport"
-            />
-          </el-col>
-        </el-row>
-      </head-controls>
-    </div>
+    <FilterBar>
+      <el-date-picker
+        v-model="selectedMonth"
+        type="month"
+        format="MMM YYYY"
+        value-format="YYYY-MM"
+        placeholder="Select month"
+        @change="fetchAttendanceReport"
+      />
+    </FilterBar>
 
     <!-- Top Punctual Students Card -->
     <el-card class="box-card" v-loading="loading">

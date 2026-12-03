@@ -1,21 +1,14 @@
 <template>
   <div>
-    <!-- Toolbar -->
-    <div style="margin-bottom: 12px; display: flex; gap: 10px; align-items: center;">
-      <el-button-group>
-        <el-button
-          :type="viewMode === 'class' ? 'primary' : 'default'"
-          @click="viewMode = 'class'"
-          icon="el-icon-s-grid"
-        >Class View</el-button>
-        <el-button
-          :type="viewMode === 'teacher' ? 'primary' : 'default'"
-          @click="viewMode = 'teacher'"
-          icon="el-icon-user"
-        >Teacher View</el-button>
-      </el-button-group>
-      <el-button type="success" icon="el-icon-printer" @click="printTimetable">Print</el-button>
-    </div>
+    <FilterBar>
+      <el-radio-group v-model="viewMode">
+        <el-radio-button value="class">Class view</el-radio-button>
+        <el-radio-button value="teacher">Teacher view</el-radio-button>
+      </el-radio-group>
+      <template #actions>
+        <el-button icon="Printer" @click="printTimetable">Print</el-button>
+      </template>
+    </FilterBar>
 
     <!-- Class View -->
     <div v-if="viewMode === 'class'" id="printable-timetable">
