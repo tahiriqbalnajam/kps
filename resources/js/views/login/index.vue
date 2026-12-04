@@ -1,56 +1,77 @@
 <template>
-  <div class="login">
-    <div class="login-container">
-      <div class="login-image">
-        <div class="photo-credit">
-          <span>Powered by IDLBridge</span>
+  <div class="login-page">
+    <div class="login-shell">
+      <!-- Brand side -->
+      <aside class="login-brand">
+        <div class="brand-top">
+          <img v-if="schoolLogo" :src="schoolLogo" alt="" class="brand-logo">
+          <span v-else class="brand-mark">{{ (schoolName || 'S').charAt(0) }}</span>
         </div>
-      </div>
-      <div class="login-content">
-        <el-form ref="ruleFormRef" :model="loginForm" :rules="loginRules" class="login-form" auto-complete="on"
-                 label-position="left">
-          <div class="title-wrap">
-            <h3 class="title">
-              <img
-                  class="logo"
-                  alt="Laravel Vue Admin"
-                  :src="logo"
-              >
-              {{ $t('login.title') }}
-              <lang-select class="set-language"/>
-            </h3>
-          </div>
-          <el-form-item prop="email">
-            <span class="svg-container">
-              <icon class-name="person-fill"/>
-            </span>
-            <el-input v-model="loginForm.email" name="email" type="text" auto-complete="on"
-                      placeholder="Email or Phone Number"/>
+        <div class="brand-body">
+          <h1 class="brand-name">{{ schoolName }}</h1>
+          <p class="brand-line">Attendance, fee, exams and parents, in one place.</p>
+        </div>
+        <div class="register" aria-hidden="true">
+          <span v-for="(d, i) in register" :key="i" :class="'dot dot-' + d"/>
+        </div>
+      </aside>
+
+      <!-- Form side -->
+      <main class="login-main">
+        <div class="login-lang">
+          <lang-select/>
+        </div>
+
+        <div class="login-mobile-brand">
+          <img v-if="schoolLogo" :src="schoolLogo" alt="" class="brand-logo">
+          <span v-else class="brand-mark">{{ (schoolName || 'S').charAt(0) }}</span>
+          <span class="mobile-name">{{ schoolName }}</span>
+        </div>
+
+        <h2 class="login-title">{{ $t('login.title') }}</h2>
+        <p class="login-sub">Use the email or phone number your school registered.</p>
+
+        <el-form
+            ref="ruleFormRef"
+            :model="loginForm"
+            :rules="loginRules"
+            class="login-form"
+            label-position="top"
+            size="large"
+            @submit.prevent="handleLogin(ruleFormRef)"
+        >
+          <el-form-item label="Email or phone" prop="email">
+            <el-input
+                v-model="loginForm.email"
+                name="email"
+                autocomplete="username"
+                placeholder="you@school.pk or 03xx xxxxxxx"
+                prefix-icon="User"
+            />
           </el-form-item>
-          <el-form-item prop="password">
-            <span class="svg-container">
-              <icon class-name="shield-lock"/>
-            </span>
+          <el-form-item :label="$t('login.password')" prop="password">
             <el-input
                 v-model="loginForm.password"
                 name="password"
-                auto-complete="on"
-                placeholder="password"
-                :type="pwdType"
-                @keyup.enter.native="handleLogin(ruleFormRef)"
+                type="password"
+                autocomplete="current-password"
+                placeholder="Your password"
+                prefix-icon="Lock"
+                show-password
             />
-            <span class="show-pwd" @click="showPwd">
-              <icon :class-name="pwdType === 'password' ? 'eye-fill' : 'eye-slash-fill'"/>
-            </span>
           </el-form-item>
-          <el-form-item>
-            <el-button :loading="loading" type="primary" style="width:100%;"
-                       @click.native.prevent="handleLogin(ruleFormRef)">
-              {{ $t('login.logIn') }}
-            </el-button>
-          </el-form-item>
+          <el-button
+              :loading="loading"
+              type="primary"
+              native-type="submit"
+              class="login-btn"
+          >
+            {{ $t('login.logIn') }}
+          </el-button>
         </el-form>
-      </div>
+
+        <p class="login-foot">Powered by IDLBridge</p>
+      </main>
     </div>
   </div>
 </template>
@@ -59,11 +80,12 @@
 import LangSelect from '@/components/LangSelect/index.vue'
 import {validEmail} from '@/utils/validate'
 import {csrf} from '@/api/auth'
-import {reactive, toRefs, watch} from "vue"
+import {onMounted, reactive, toRefs, watch} from "vue"
 import {useRoute, useRouter} from "vue-router"
 import {userStore} from "@/store/user"
 import { ElMessage } from 'element-plus'
-import logo from '@/assets/login/logo.svg'
+import request from '@/utils/request'
+import setting from '@/settings'
 import {useI18n} from "vue-i18n";
 
 export default {
@@ -80,7 +102,7 @@ export default {
     }
     const validatePass = (rule, value, callback) => {
       if (value.length < 4) {
-        callback(new Error('Password cannot be less than 4 digits'))
+        callback(new Error('Password must be at least 4 characters'))
       } else {
         callback()
       }
@@ -96,19 +118,23 @@ export default {
         password: [{required: true, trigger: 'blur', validator: validatePass}],
       },
       loading: false,
-      pwdType: 'password',
       redirect: undefined,
       otherQuery: {},
-      logo: logo
+      schoolName: setting.title,
+      schoolLogo: '',
     })
-    const showPwd = () => {
-      if (resData.pwdType === 'password') {
-        resData.pwdType = ''
-      } else {
-        resData.pwdType = 'password'
-      }
-    }
 
+    // Each school (subdomain) shows its own name and logo, from its settings.
+    onMounted(async () => {
+      try {
+        const {data} = await request({url: '/settings/public', method: 'get'})
+        const s = data.settings || {}
+        if (s.school_name) resData.schoolName = s.school_name
+        if (s.school_logo) resData.schoolLogo = '/' + s.school_logo
+      } catch {
+        // keep the defaults
+      }
+    })
     const useUserStore = userStore()
     const {t} = useI18n()
     const handleLogin = (formEl) => {
@@ -150,9 +176,13 @@ export default {
         resData.otherQuery = getOtherQuery(query)
       }
     }, {immediate: true})
+    // Decorative attendance register: 6 weeks x 6 days, a few absences.
+    const register = Array.from({length: 36}, (_, i) =>
+      [7, 16, 23, 31].includes(i) ? 'a' : (i === 12 ? 'l' : 'p'))
+
     return {
       ...toRefs(resData),
-      showPwd,
+      register,
       handleLogin,
       getOtherQuery,
     }
@@ -160,169 +190,193 @@ export default {
 }
 </script>
 
-<style rel="stylesheet/scss" lang="scss">
-$bg: #2d3a4b;
-$light_gray: #eee;
+<style lang="scss" scoped>
+.login-page {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+  box-sizing: border-box;
+  background: var(--page-bg, #f5f7fa);
+}
 
-/* reset element-plus css */
-.login-container {
-  .el-input {
-    display: contents;
-    height: 47px;
-    width: 85%;
+.login-shell {
+  width: 100%;
+  max-width: 920px;
+  min-height: 540px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: var(--el-bg-color);
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 12px 32px rgba(16, 24, 40, .06);
+}
 
-    .el-input__wrapper {
-      background: #283443;
-      box-shadow: none;
-    }
+// ── Brand side ──────────────────────────────────────────────
+.login-brand {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  padding: 40px;
+  color: #fff;
+  background: var(--el-color-primary);
+}
 
-    input {
-      background: transparent;
-      border: 0px;
-      -webkit-appearance: none;
-      appearance: none;
-      border-radius: 0px;
-      padding: 12px 5px 12px 15px;
-      color: $light_gray;
-      height: 47px;
+.brand-logo {
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
+  border-radius: 12px;
+  background: #fff;
+  padding: 6px;
+  box-sizing: border-box;
+}
 
-      &:-webkit-autofill {
-        -webkit-box-shadow: 0 0 0px 1000px $bg inset !important;
-        -webkit-text-colorfill-color: rgb(8, 7, 7) !important;
-      }
-    }
+.brand-mark {
+  width: 52px;
+  height: 52px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .16);
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.brand-name {
+  margin: 0;
+  font-size: 30px;
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -.01em;
+  max-width: 14ch;
+}
+
+.brand-line {
+  margin: 12px 0 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, .78);
+  max-width: 30ch;
+}
+
+// A small attendance register: present, absent and leave marks.
+.register {
+  margin-top: auto;
+  display: grid;
+  grid-template-columns: repeat(6, 14px);
+  gap: 10px;
+
+  .dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
   }
 
-  .el-form-item {
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    background: rgba(0, 0, 0, 0.1);
-    border-radius: 5px;
-    color: #454545;
+  .dot-p { background: rgba(255, 255, 255, .9); }
+  .dot-a { background: transparent; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .45); }
+  .dot-l { background: var(--c-amber, #f59e0b); }
+}
+
+// ── Form side ───────────────────────────────────────────────
+.login-main {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 48px 48px 32px;
+}
+
+.login-lang {
+  position: absolute;
+  top: 16px;
+  right: 12px;
+  color: var(--el-text-color-secondary);
+}
+
+.login-mobile-brand {
+  display: none;
+}
+
+.login-title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--el-text-color-primary);
+}
+
+.login-sub {
+  margin: 6px 0 28px;
+  font-size: 14px;
+  color: var(--el-text-color-secondary);
+}
+
+.login-form {
+  :deep(.el-form-item__label) {
+    font-weight: 500;
+    color: var(--el-text-color-regular);
   }
 }
-</style>
 
-<style lang="scss">
+.login-btn {
+  width: 100%;
+  margin-top: 8px;
+  height: 44px;
+  font-size: 15px;
+}
 
-$bg: #1d1b28;
-$dark_gray: #889aa4;
-$light_gray: rgb(7, 6, 6);
-$bgColor: #054b5d;
-$brown: #B27C66;
-$textColor: #eee;
+.login-foot {
+  margin: 32px 0 0;
+  font-size: 12px;
+  color: var(--el-text-color-placeholder);
+  text-align: center;
+}
 
-.login {
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background-color: $bgColor;
-  transition: background-color .3s ease-in-out;
-  overflow: auto;
+// ── Phone ───────────────────────────────────────────────────
+@media (max-width: 760px) {
+  .login-page {
+    place-items: start center;
+  }
 
-  .login-container {
-    background: $bg;
-    width: 1120px;
-    min-height: 590px;
-    display: grid;
-    grid-template-columns: auto 480px;
-    transition: all .3s ease-in-out;
-    transform: scale(1);
+  .login-shell {
+    grid-template-columns: 1fr;
+    min-height: 0;
+  }
 
-    .logo {
-      display: block;
-      width: 100%;
-      height: 200px;
-      margin-bottom: 20px;
+  .login-brand {
+    display: none;
+  }
+
+  .login-main {
+    padding: 28px 20px 20px;
+  }
+
+  .login-mobile-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 24px;
+
+    .brand-logo {
+      width: 40px;
+      height: 40px;
+      background: var(--el-fill-color-light);
     }
 
-    .login-image {
-      display: flex;
-      flex-direction: row;
-      justify-content: flex-end;
-      overflow: hidden;
-      background-color: #303c4b;
-      background-image: url('/images/main.png');
-      background-position: 50%;
-      background-size: cover;
-      opacity: 1;
-      transition: opacity .3s ease-in-out, padding .2s ease-in-out;
-
-      .photo-credit {
-        justify-content: flex-end;
-        align-self: flex-end;
-        background-color: rgba(255, 255, 255, 0.8);
-        margin: 10px;
-        padding: 5px 8px;
-
-        h4, span {
-          margin: 0;
-        }
-      }
-    }
-
-    .login-form {
-      min-width: 320px;
-      padding: 30px 60px;
-      position: relative;
-      opacity: 1;
-      transition: opacity .3s ease-in-out, padding .2s ease-in-out;
-    }
-
-    .tips {
-      font-size: 14px;
+    .brand-mark {
+      width: 40px;
+      height: 40px;
+      font-size: 18px;
       color: #fff;
-      margin-bottom: 10px;
-
-      span {
-        &:first-of-type {
-          margin-right: 16px;
-        }
-      }
+      background: var(--el-color-primary);
     }
 
-    .svg-container {
-      padding: 6px 5px 6px 15px;
-      color: $dark_gray;
-      vertical-align: middle;
-      width: 30px;
-      display: inline-block;
-    }
-
-    .title-wrap {
-      display: block;
-      margin-bottom: 15px;
-
-      .title {
-        font-size: 24px;
-        color: $textColor;
-        margin: 0px auto 10px auto;
-        text-align: left;
-        font-weight: bold;
-      }
-
-      .sub-heading {
-        font-size: 14px;
-        color: $textColor;
-        padding-bottom: 15px;
-      }
-    }
-
-    .show-pwd {
-      position: absolute;
-      right: 10px;
-      top: 14px;
+    .mobile-name {
+      font-weight: 600;
       font-size: 16px;
-      color: $dark_gray;
-      cursor: pointer;
-      user-select: none;
-    }
-
-    .set-language {
-      color: $textColor;
-      position: absolute;
-      top: 40px;
-      right: 35px;
+      color: var(--el-text-color-primary);
     }
   }
 }

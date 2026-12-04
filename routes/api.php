@@ -85,7 +85,12 @@ Route::prefix('fee/voucher')->group(function () {
 Route::apiResource('pendingfee', 'PendingFeeController');
 
 //Route::apiResource('settings', 'SettingController');
-Route::apiResource('settings', 'SettingsController');
+// Login page: only the school's name and logo, readable before login.
+Route::get('settings/public', 'SettingsController@publicSettings');
+// Full settings (may hold SMS / API keys): logged-in users only.
+Route::middleware('auth:sanctum')->group(function () {
+    Route::apiResource('settings', 'SettingsController');
+});
 Route::delete('smsqueue/delete-all', 'SmsQueueController@deleteAll');
 Route::apiResource('smsqueue', 'SmsQueueController');
 Route::get('sendsms', 'SmsQueueController@sendsms');

@@ -55,6 +55,18 @@ class SettingsController extends Controller
         return response()->json(new JsonResponse(['message' => 'Settings updated successfully']));
     }
 
+    /**
+     * The few settings the login page may show before anyone logs in.
+     * Keep this list to display-only values; never add keys or secrets.
+     */
+    public function publicSettings()
+    {
+        $settings = Settings::whereIn('setting_key', ['school_name', 'school_logo'])
+            ->pluck('setting_value', 'setting_key');
+
+        return response()->json(new JsonResponse(['settings' => $settings]));
+    }
+
     public function show($key)
     {
         $setting = Settings::where('setting_key', $key)->first();
