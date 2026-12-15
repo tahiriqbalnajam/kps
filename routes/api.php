@@ -243,7 +243,7 @@ Route::prefix('complaints')->group(function () {
 });
 
 // School Diary Routes
-Route::prefix('diary')->group(function () {
+Route::prefix('diary')->middleware('auth:sanctum')->group(function () {
     Route::get('/',              'SchoolDiaryController@index');
     Route::get('access',         'SchoolDiaryController@access');
     Route::get('subjects',       'SchoolDiaryController@getSubjectsByClass');
