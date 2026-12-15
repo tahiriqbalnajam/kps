@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Laravue\JsonResponse;
 use App\Models\Section;
+use App\Support\TeacherDiaryScope;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
@@ -18,6 +19,7 @@ class SectionController extends Controller
     {
         $keyword = $request->keyword;
         $class_id = $request->class_id;
+        $diaryClassId = TeacherDiaryScope::classId($request);
 
         $sections = Section::select('sections.*')
             ->withCount([
@@ -34,6 +36,10 @@ class SectionController extends Controller
             })
             ->when($class_id, function ($query) use ($class_id) {
                 return $query->where('sections.class_id', $class_id);
+            })
+            // A teacher limited to his/her diary class only gets that class's sections.
+            ->when($diaryClassId !== null, function ($query) use ($diaryClassId) {
+                return $query->where('sections.class_id', $diaryClassId);
             })
             // Default to enabled sections; pass status=disable or status=all to widen
             ->when($request->get('status') !== 'all', function ($query) use ($request) {

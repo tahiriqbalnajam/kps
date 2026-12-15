@@ -373,14 +373,16 @@ const formEmptyHint = computed(() => {
 // ─── Lifecycle ────────────────────────────────────────────────────────────────
 onMounted(async () => {
   await loadAccess()
-  await loadClasses()
 
-  // A teacher limited to his/her own class gets no class choice at all.
+  // A teacher limited to his/her own class gets no class choice at all — the
+  // dropdown is built from the assigned class only, never from the full list.
   if (isRestricted.value) {
     classes.value = access.value.class_id
-      ? classes.value.filter((c) => Number(c.id) === Number(access.value.class_id))
+      ? [{ id: access.value.class_id, name: access.value.class_name || `Class ${access.value.class_id}` }]
       : []
     if (access.value.class_id) filter.value.class_id = access.value.class_id
+  } else {
+    await loadClasses()
   }
 
   loadList()

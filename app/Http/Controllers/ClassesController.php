@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Laravue\JsonResponse;
 use App\Models\Classes;
 use App\Models\ClassSession;
+use App\Support\TeacherDiaryScope;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
@@ -52,6 +53,13 @@ class ClassesController extends Controller
             ->when($request->get('status') !== 'all', function ($query) use ($request) {
                 return $query->where('classes.status', $request->get('status') ?: 'enable');
             });
+
+        // A teacher whose diary access is limited to his/her class must not
+        // receive any other class from the list used to build the dropdown.
+        $diaryClassId = TeacherDiaryScope::classId($request);
+        if ($diaryClassId !== null) {
+            $query->where('classes.id', $diaryClassId);
+        }
 
         // Include sections relationship when requested
         if ($include === 'sections') {

@@ -5,10 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\Classes;
 use App\Models\Section;
 use App\Models\SchoolDiary;
-use App\Models\Settings;
 use App\Models\FeeVoucher;
 use App\Models\Student;
 use App\Models\SmsQueue;
+use App\Support\TeacherDiaryScope;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use App\Laravue\JsonResponse;
@@ -111,6 +111,11 @@ class SchoolDiaryController extends Controller
     {
         $classId = $request->get('class_id');
         if (!$classId) {
+            return response()->json(new JsonResponse(['subjects' => []]));
+        }
+
+        $ownClassId = $this->restrictedClassId($request);
+        if ($ownClassId !== null && (int) $classId !== $ownClassId) {
             return response()->json(new JsonResponse(['subjects' => []]));
         }
 
@@ -330,6 +335,11 @@ class SchoolDiaryController extends Controller
             return response()->json(new JsonResponse(['diaries' => []]));
         }
 
+        $ownClassId = $this->restrictedClassId($request);
+        if ($ownClassId !== null && (int) $classId !== $ownClassId) {
+            return response()->json(new JsonResponse(['diaries' => []]));
+        }
+
         // Only block when a voucher is OVERDUE (unpaid/partially_paid AND past due date),
         // not merely pending — a voucher with a future due date must not lock the diary.
         if ($studentId && FeeVoucher::where('student_id', $studentId)
@@ -377,6 +387,11 @@ class SchoolDiaryController extends Controller
             return response()->json(new JsonResponse(['dates' => []]));
         }
 
+        $ownClassId = $this->restrictedClassId($request);
+        if ($ownClassId !== null && (int) $classId !== $ownClassId) {
+            return response()->json(new JsonResponse(['dates' => []]));
+        }
+
         $dates = SchoolDiary::where('class_id', $classId)
             ->where('section_id', $sectionId)
             ->where('diary_text', '!=', '')
@@ -391,26 +406,11 @@ class SchoolDiaryController extends Controller
 
     /**
      * Class id the current user is limited to, or null when unrestricted.
-     * Teachers see only their own class unless the admin turned on
-     * "Show diary of all classes to teachers" in Settings → Teacher Settings.
-     * A teacher with no class assigned gets 0, which matches no diary rows.
+     * Delegates to TeacherDiaryScope so the same rule is used by the class and
+     * section lists that feed the teacher app's dropdowns.
      */
     private function restrictedClassId(Request $request): ?int
     {
-        $user = $request->user();
-        if (!$user || !$user->hasRole('teacher')) {
-            return null;
-        }
-
-        $setting = Settings::where('setting_key', 'teacher_diary_all_classes')->value('setting_value');
-
-        // Missing setting keeps the previous behaviour: teachers see all classes.
-        $allClasses = $setting === null ? true : filter_var($setting, FILTER_VALIDATE_BOOLEAN);
-
-        if ($allClasses) {
-            return null;
-        }
-
-        return (int) ($user->teacher?->class_id ?? 0);
+        return TeacherDiaryScope::classId($request);
     }
 }
