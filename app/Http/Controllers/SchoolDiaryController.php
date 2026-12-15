@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Classes;
 use App\Models\Section;
 use App\Models\SchoolDiary;
+use App\Models\Settings;
 use App\Models\FeeVoucher;
 use App\Models\Student;
 use App\Models\SmsQueue;
@@ -50,6 +51,13 @@ class SchoolDiaryController extends Controller
             $query->whereDate('diary_date', '<=', $request->date_to);
         }
 
+        // Teachers see only their own class unless the admin has enabled
+        // "Show diary of all classes to teachers" in Settings → Teacher Settings.
+        $ownClassId = $this->restrictedClassId($request);
+        if ($ownClassId !== null) {
+            $query->where('class_id', $ownClassId);
+        }
+
         $limit   = $request->input('limit', 30);
         $groups  = $query->paginate($limit);
 
@@ -74,6 +82,25 @@ class SchoolDiaryController extends Controller
 
         return response()->json(new JsonResponse([
             'diaries' => array_merge($groups->toArray(), ['data' => $items]),
+        ]));
+    }
+
+    /**
+     * Tell the diary screen whether the signed-in teacher is limited to their
+     * own class. Admins — and teachers when the setting allows all classes —
+     * are unrestricted.
+     */
+    public function access(Request $request)
+    {
+        $ownClassId = $this->restrictedClassId($request);
+        $class      = $ownClassId ? Classes::find($ownClassId) : null;
+
+        return response()->json(new JsonResponse([
+            'access' => [
+                'restricted' => $ownClassId !== null,
+                'class_id'   => $ownClassId ?: null,
+                'class_name' => $class ? $class->name : null,
+            ],
         ]));
     }
 
@@ -104,6 +131,11 @@ class SchoolDiaryController extends Controller
         $date      = $request->get('diary_date') ? Carbon::parse($request->get('diary_date'))->format('Y-m-d') : null;
 
         if (!$classId || !$date) {
+            return response()->json(new JsonResponse(['diaries' => []]));
+        }
+
+        $ownClassId = $this->restrictedClassId($request);
+        if ($ownClassId !== null && (int) $classId !== $ownClassId) {
             return response()->json(new JsonResponse(['diaries' => []]));
         }
 
@@ -142,6 +174,11 @@ class SchoolDiaryController extends Controller
             'entries.*.subject_id' => 'required|exists:subjects,id',
             'entries.*.diary_text' => 'nullable|string',
         ]);
+
+        $ownClassId = $this->restrictedClassId($request);
+        if ($ownClassId !== null && (int) $request->class_id !== $ownClassId) {
+            return responseFailed('You can only add diary entries for your own class.', 403);
+        }
 
         $classId   = $request->class_id;
         $sectionId = $request->section_id;
@@ -266,6 +303,11 @@ class SchoolDiaryController extends Controller
             'diary_date' => 'required|date',
         ]);
 
+        $ownClassId = $this->restrictedClassId($request);
+        if ($ownClassId !== null && (int) $request->class_id !== $ownClassId) {
+            return responseFailed('You can only delete diary entries for your own class.', 403);
+        }
+
         SchoolDiary::where('class_id', $request->class_id)
             ->where('section_id', $request->section_id)
             ->whereDate('diary_date', $request->diary_date)
@@ -345,5 +387,30 @@ class SchoolDiaryController extends Controller
             ->pluck('diary_date');
 
         return response()->json(new JsonResponse(['dates' => $dates]));
+    }
+
+    /**
+     * Class id the current user is limited to, or null when unrestricted.
+     * Teachers see only their own class unless the admin turned on
+     * "Show diary of all classes to teachers" in Settings → Teacher Settings.
+     * A teacher with no class assigned gets 0, which matches no diary rows.
+     */
+    private function restrictedClassId(Request $request): ?int
+    {
+        $user = $request->user();
+        if (!$user || !$user->hasRole('teacher')) {
+            return null;
+        }
+
+        $setting = Settings::where('setting_key', 'teacher_diary_all_classes')->value('setting_value');
+
+        // Missing setting keeps the previous behaviour: teachers see all classes.
+        $allClasses = $setting === null ? true : filter_var($setting, FILTER_VALIDATE_BOOLEAN);
+
+        if ($allClasses) {
+            return null;
+        }
+
+        return (int) ($user->teacher?->class_id ?? 0);
     }
 }

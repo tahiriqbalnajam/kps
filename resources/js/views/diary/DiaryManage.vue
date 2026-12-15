@@ -2,7 +2,7 @@
   <div class="app-container">
 
     <FilterBar>
-      <el-select v-model="filter.class_id" placeholder="All classes" clearable filterable @change="handleFilter">
+      <el-select v-model="filter.class_id" placeholder="All classes" :clearable="!isRestricted" :disabled="isRestricted" filterable @change="handleFilter">
         <el-option v-for="c in classes" :key="c.id" :label="c.name" :value="c.id" />
       </el-select>
       <el-select v-model="filter.section_id" placeholder="All sections" clearable filterable :disabled="!filter.class_id" @change="handleFilter">
@@ -28,9 +28,27 @@
         @change="handleDateRangeFilter"
       />
       <template #actions>
-        <el-button type="primary" icon="Plus" @click="openAddDrawer">Add diary</el-button>
+        <el-button type="primary" icon="Plus" :disabled="isRestricted && !access.class_id" @click="openAddDrawer">Add diary</el-button>
       </template>
     </FilterBar>
+
+    <!-- Scope notice for teachers limited to their own class -->
+    <el-alert
+      v-if="isRestricted && access.class_id"
+      :title="`Showing diary for your class only: ${access.class_name || 'your class'}`"
+      type="info"
+      :closable="false"
+      show-icon
+      style="margin-bottom:12px"
+    />
+    <el-alert
+      v-else-if="isRestricted"
+      title="No class is assigned to your teacher account. Ask the administrator to assign your class."
+      type="warning"
+      :closable="false"
+      show-icon
+      style="margin-bottom:12px"
+    />
 
     <!-- ───────────── Main Table ───────────── -->
     <el-card shadow="never" class="table-card">
@@ -127,7 +145,7 @@
               filterable
               clearable
               class="drawer-ctrl-item"
-              :disabled="isEdit"
+              :disabled="isEdit || isRestricted"
               @change="onFormClassChange"
             >
               <el-option v-for="c in classes" :key="c.id" :label="c.name" :value="c.id" />
@@ -288,7 +306,7 @@
 import { ref, computed, onMounted, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Edit, Delete, View, Reading } from '@element-plus/icons-vue'
-import { getDiaryList, getDiaryByDate, saveDiary, deleteDiaryGroup } from '@/api/diary'
+import { getDiaryList, getDiaryByDate, getDiaryAccess, saveDiary, deleteDiaryGroup } from '@/api/diary'
 import request from '@/utils/request'
 import moment from 'moment'
 
@@ -315,6 +333,10 @@ const viewRow           = ref(null)
 
 const listQuery = ref({ page: 1, limit: 15 })
 
+// Set by the API: teachers are limited to their own class unless the admin
+// enabled "Show diary of all classes to teachers" in Settings.
+const access = ref({ restricted: false, class_id: null, class_name: null })
+
 const filter = ref({
   class_id: null, section_id: null, diary_date: null, date_from: null, date_to: null,
 })
@@ -327,6 +349,7 @@ const form = ref({
 // ─── Computed ─────────────────────────────────────────────────────────────────
 // Section is only required if the class actually has sections
 const sectionRequired = computed(() => formSections.value.length > 0)
+const isRestricted    = computed(() => !!access.value.restricted)
 
 const canSave = computed(() => {
   if (!form.value.class_id || !form.value.diary_date) return false
@@ -349,7 +372,17 @@ const formEmptyHint = computed(() => {
 
 // ─── Lifecycle ────────────────────────────────────────────────────────────────
 onMounted(async () => {
+  await loadAccess()
   await loadClasses()
+
+  // A teacher limited to his/her own class gets no class choice at all.
+  if (isRestricted.value) {
+    classes.value = access.value.class_id
+      ? classes.value.filter((c) => Number(c.id) === Number(access.value.class_id))
+      : []
+    if (access.value.class_id) filter.value.class_id = access.value.class_id
+  }
+
   loadList()
 })
 
@@ -359,6 +392,15 @@ watch(() => filter.value.class_id, async (val) => {
 })
 
 // ─── Data loaders ─────────────────────────────────────────────────────────────
+async function loadAccess() {
+  try {
+    const res = await getDiaryAccess()
+    access.value = res.data?.access || { restricted: false, class_id: null, class_name: null }
+  } catch (e) {
+    console.error(e)
+  }
+}
+
 async function loadClasses() {
   try {
     const res = await request({ url: '/classes', method: 'get', params: { limit: 500 } })
@@ -401,10 +443,12 @@ function handleDateRangeFilter(range) {
 }
 
 // ─── Add drawer ───────────────────────────────────────────────────────────────
-function openAddDrawer() {
+async function openAddDrawer() {
   isEdit.value      = false
   formSections.value = []
-  form.value = { class_id: null, section_id: null, diary_date: null, class_name: '', section_name: '', entries: [] }
+  const presetClassId = isRestricted.value ? access.value.class_id : null
+  form.value = { class_id: presetClassId, section_id: null, diary_date: null, class_name: '', section_name: '', entries: [] }
+  if (presetClassId) formSections.value = await fetchSections(presetClassId)
   drawerVisible.value = true
 }
 

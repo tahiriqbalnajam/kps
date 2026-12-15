@@ -4,6 +4,10 @@ export function getDiaryList(params) {
   return request({ url: '/diary/', method: 'get', params })
 }
 
+export function getDiaryAccess() {
+  return request({ url: '/diary/access', method: 'get' })
+}
+
 export function getSubjectsByClass(class_id) {
   return request({ url: '/diary/subjects', method: 'get', params: { class_id } })
 }

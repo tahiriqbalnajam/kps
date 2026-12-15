@@ -107,6 +107,14 @@
                   <el-form-item label="Allowed Leaves">
                     <el-input v-model="teacher_form.teacher_leaves_allowed" placeholder="Please input allowed leaves " />
                   </el-form-item>
+                  <el-form-item label="Diary Visibility">
+                    <el-checkbox v-model="teacher_form.teacher_diary_all_classes">
+                      Show diary of all classes to teachers
+                    </el-checkbox>
+                    <div class="text-gray-500 text-sm">
+                      Leave unchecked so a teacher sees only his/her own class diary.
+                    </div>
+                  </el-form-item>
                   <el-button type="primary" @click="onSubmit" :loading="form_element.updating">Save</el-button>
                 </el-form>
               </el-tab-pane>
@@ -254,6 +262,7 @@ export default {
       },
       teacher_form: {
         teacher_leaves_allowed: 0,
+        teacher_diary_all_classes: false,
       },
       exam_form: {
         result_header: '',
@@ -322,6 +331,10 @@ export default {
 
       // Other settings
       this.teacher_form.teacher_leaves_allowed = settings.teacher_leaves_allowed || 0;
+      // No saved value yet → keep the old behaviour (all classes visible).
+      this.teacher_form.teacher_diary_all_classes = settings.teacher_diary_all_classes === undefined
+        ? true
+        : String(settings.teacher_diary_all_classes) === '1';
       this.exam_form.result_header = settings.result_header || '';
       this.exam_form.result_card_layout = getResultCardLayout(settings.result_card_layout).key;
       this.student_form.admission_rules = settings.admission_rules || '';
@@ -386,6 +399,7 @@ export default {
       try {
         const formData = new FormData();
         formData.append('teacher_leaves_allowed', this.teacher_form.teacher_leaves_allowed || 0);
+        formData.append('teacher_diary_all_classes', this.teacher_form.teacher_diary_all_classes ? 1 : 0);
 
         await this.settingResource.store(formData);
         await this.getList();

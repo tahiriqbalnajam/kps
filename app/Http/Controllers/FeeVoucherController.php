@@ -701,8 +701,13 @@ class FeeVoucherController extends Controller
     public function getOutstandingVouchers(Request $request)
     {
         try {
-            // Include both unpaid and partially_paid vouchers as outstanding
-            $query = FeeVoucher::whereIn('status', ['unpaid', 'partially_paid']);
+            // Include both unpaid and partially_paid vouchers as outstanding,
+            // but only for enabled students — disabled students must not show
+            // up in reminders or outstanding lists.
+            $query = FeeVoucher::whereIn('status', ['unpaid', 'partially_paid'])
+                ->whereHas('student', function ($query) {
+                    $query->where('status', 'enable');
+                });
 
             // Filter by specific student IDs if provided
             if ($request->filled('student_ids')) {
@@ -1228,7 +1233,12 @@ class FeeVoucherController extends Controller
             $voucherType = $request->input('voucher_type');
             $groupBy = $request->input('group_by', 'daily'); // daily, weekly, monthly
 
-            $query = FeeVoucher::query();
+            // Fee voucher reports only cover currently enabled students, so a
+            // disabled student never appears in a report listing or total.
+            $query = FeeVoucher::query()
+                ->whereHas('student', function ($query) {
+                    $query->where('status', 'enable');
+                });
 
             // Common filters
             if ($dateFrom && $dateTo) {
