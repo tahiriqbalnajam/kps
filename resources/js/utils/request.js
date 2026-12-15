@@ -1,6 +1,6 @@
 import '@/bootstrap';
 import { ElMessage } from 'element-plus';
-import { isLogged, getToken } from '@/utils/auth';
+import { isLogged, getToken, removeToken } from '@/utils/auth';
 
 // Create axios instance
 const service = window.axios.create({
@@ -35,6 +35,26 @@ service.interceptors.response.use(
     return response.data;
   },
   error => {
+    const status = error.response && error.response.status;
+    const code = error.response && error.response.data && error.response.data.code;
+
+    // The server forces disabled accounts out (e.g. a teacher switched to
+    // Inactive): drop the token and land on the login page. This runs even if
+    // a later request would not have hit an authenticated endpoint.
+    if (status === 401 && code === 'ACCOUNT_DISABLED') {
+      removeToken();
+      ElMessage({
+        message: error.response.data.message || 'Your account has been disabled.',
+        type: 'error',
+        duration: 5 * 1000,
+        showClose: true,
+      });
+      if (window.location.pathname !== '/login') {
+        window.location.href = '/login';
+      }
+      return Promise.reject(error);
+    }
+
     // Skip showing generic error for validation errors (422)
     // Let components handle validation errors specifically
     if (error.response && error.response.status !== 422) {

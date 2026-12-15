@@ -47,7 +47,12 @@ router.beforeEach(async (to, from, next) => {
         } catch (error) {
           // remove token and go to login page to re-login
           await useUserStore.resetToken()
-          ElMessage.error(error.message || 'Has Error')
+          // A disabled account already got a clear message from the HTTP
+          // interceptor; don't bury it under the generic 401 text.
+          const isDisabled = error.response && error.response.data && error.response.data.code === 'ACCOUNT_DISABLED'
+          if (!isDisabled) {
+            ElMessage.error(error.message || 'Has Error')
+          }
           next(`/login?redirect=${to.path}`)
           NProgress.done()
         }

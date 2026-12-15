@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Laravel\Sanctum\PersonalAccessToken;
 
 /**
  * Class AuthController
@@ -45,6 +46,17 @@ class AuthController extends BaseController
         if (empty($user) || !Hash::check($request->input('password'), $user->password)) {
             return responseFailed('These credentials do not match our records.', Response::HTTP_UNAUTHORIZED);
         }
+
+        // A disabled teacher is not allowed back in, and must never receive a
+        // fresh token.
+        if ($user->isDisabled()) {
+            return response()->json([
+                'success' => false,
+                'code' => 'ACCOUNT_DISABLED',
+                'message' => 'Your account has been disabled. Please contact the school administrator.',
+            ], Response::HTTP_FORBIDDEN);
+        }
+
         session(['user_id' => $user->id]);
         $user->token = $user->createToken('laravel-vue-admin')->plainTextToken;
 
@@ -57,7 +69,21 @@ class AuthController extends BaseController
      */
     public function logout(Request $request): JsonResponse
     {
+        // Delete the token this request authenticated with so the sign-out is
+        // real server-side too (the old code only touched the web session).
+        $token = $request->user()?->currentAccessToken();
+
+        if ($token instanceof PersonalAccessToken) {
+            $token->delete();
+        }
+
         Auth::guard('web')->logout();
+
+        if ($request->hasSession()) {
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+        }
+
         return responseSuccess();
     }
 

@@ -93,6 +93,24 @@ class User extends Authenticatable
         return $this->hasOne(Teacher::class);
     }
 
+    /**
+     * Whether the account has been disabled and must not use the app.
+     *
+     * A teacher is disabled when their teacher record is no longer active
+     * (the "Status: Inactive" switch on the teachers screen). The legacy
+     * users.status flag (0) is honoured as well.
+     */
+    public function isDisabled(): bool
+    {
+        if ($this->status !== null && (int) $this->status === 0) {
+            return true;
+        }
+
+        return $this->teacher()
+            ->where('status', '!=', 'active')
+            ->exists();
+    }
+
     public function student()
     {
         return $this->hasOne(Student::class);
